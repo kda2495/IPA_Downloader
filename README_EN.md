@@ -255,7 +255,7 @@ A script for downloading apps previously purchased in the App Store, including d
 #### 5. Select a prepared app list and download the latest version:
 * Select a prepared app list to display:
 1. Popular apps list (Files/AppsList.txt)
-2. List of apps from the Apple account purchase history (Files/AppsListAccount_.txt)
+2. List of apps from the Apple account purchase history (Files/AppsListAccount.txt)
 3. List of apps installed on the device
 4. List of offloaded apps installed on the device
 5. Custom apps list (Files/AppsListCustom.txt)
@@ -267,7 +267,7 @@ A script for downloading apps previously purchased in the App Store, including d
 #### 6. Select a prepared app list and download (with version selection):
 * Select a prepared app list to display:
 1. Popular apps list (Files/AppsList.txt)
-2. List of apps from the Apple account purchase history (Files/AppsListAccount_.txt)
+2. List of apps from the Apple account purchase history (Files/AppsListAccount.txt)
 3. List of apps installed on the device
 4. List of offloaded apps installed on the device
 5. Custom apps list (Files/AppsListCustom.txt)
