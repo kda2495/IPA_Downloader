@@ -487,7 +487,7 @@ C:\Users\%username%\AppData\Roaming\Apple Computer\
 ### 7. I have another issue, what should I do?
 #### Please provide the following information:
 * The operating system and version of IPA_Downloader being used
-* Enable developer mode, reproduce the action that leads to the error, and send the DebugLog.txt file from the Files folder
+* Enable developer mode, reproduce the action that leads to the error, and send the result
 * A screenshot of the error
 
 ## Thank the developer:
