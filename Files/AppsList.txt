@@ -43,6 +43,7 @@ Dropbox: 327630330
 Duffy: 1207581673
 Duolingo: 570060128
 Edits: 6738967378
+Epic Games: 6480077263
 Every Lounge (EVERY): 1634765737
 Every Lounge (Phoenix Pass): 6449881964
 Facebook: 284882215
@@ -96,11 +97,13 @@ Instagram: 389801252
 Invitro: 1538601072
 Kari: 1497875223
 Karing: 6472431552
+KDL.Врачи: 6473619208
 Keenetic: 1413650865
 Kimi: 6474233312
 Lamoda: 777645417
 Line: 443904275
 LinkedIn: 288429040
+LocalSend: 1661733229
 Lovit: 1349402658
 MetaMask: 1438144202
 Metro: 1114726642
@@ -125,6 +128,7 @@ Netcraze: 6738113127
 Nike: 1095459556
 Nike Run Club: 387771637
 Nike Training Club: 301521403
+Opera: 1411869974
 O'Stin: 1482920931
 Okko: 448868000
 OpenVPN Connect: 590379981
@@ -175,12 +179,14 @@ Samsung Galaxy Fit: 1117312500
 Samsung Galaxy Watch: 1117310635
 Samsung Health: 1224541484
 Samsung SmartThings: 1222822904
+ShareMe: 6503259288
 Shazam: 284993459
 Signal: 874139669
 Sill: 6816359860
 Snapchat: 447188370
 Snapseed: 439438619
 Spark Mail: 997102246
+Speedtest by Ookla: 300704847
 Spotify: 324684580
 Start: Онлайн-кинотеатр: 1273218458
 Steam Chat: 1434890245
@@ -459,6 +465,7 @@ Zoom Workplace: 546505307
 Мой Мир: 598556821
 Мой МТС: 1069871095
 Мой налог: 1437518854
+Мой Триколор: 1204321194
 МСТ Татнефть: 1481827466
 МТС Банк: 1184367593
 МТС Банк (Дом йоги): 6745097862
