@@ -24,7 +24,7 @@ if ! command -v pwsh &>/dev/null; then
 	exit 1
 fi
 
-pwsh -File "./IPA_Downloader.ps1"
+pwsh -NoProfile -File "./IPA_Downloader.ps1"
 echo ""
 echo -n "$PROMPT_MSG"
 read -n 1 -s -r

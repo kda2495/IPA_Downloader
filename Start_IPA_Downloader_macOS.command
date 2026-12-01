@@ -11,7 +11,7 @@ case "$SYSTEM_LANG" in
 		PROMPT_MSG="Press any key to exit..."
 		;;
 esac
-pwsh -File "./IPA_Downloader.ps1"
+pwsh -NoProfile -File "./IPA_Downloader.ps1"
 PWSH_STATUS=$?
 if [ "$PWSH_STATUS" -eq 127 ]; then
 	echo "$NO_PWSH_MSG"
