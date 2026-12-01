@@ -20,8 +20,25 @@ $script:IpatoolMaxParallel = 4
 $script:AccountAppKinds = @("iOS App", "Mac App")
 
 # Определение операционной системы:
-$IsWin = [System.Runtime.InteropServices.RuntimeInformation]::IsOSPlatform([System.Runtime.InteropServices.OSPlatform]::Windows)
-$IsMac = [System.Runtime.InteropServices.RuntimeInformation]::IsOSPlatform([System.Runtime.InteropServices.OSPlatform]::OSX)
+$IsWin = $false
+$IsMac = $false
+$IsLin = $false
+
+if ($PSVersionTable.PSEdition -eq 'Core') {
+	# Определение платформы через встроенные переменные PowerShell Core:
+	$IsWin = $IsWindows
+	$IsMac = $IsMacOS
+	$IsLin = $IsLinux
+} else {
+	# Определение Windows в Windows PowerShell 5.1:
+	$IsWin = $true
+}
+
+# Проверка поддерживаемой операционной системы:
+if (-not ($IsWin -or $IsMac -or $IsLin)) {
+	Write-Host "Unsupported operating system." -ForegroundColor DarkRed
+	exit
+}
 
 # Определение папок MainApp, Files и файла настроек:
 $MainAppFolderPath = Join-Path -Path $PSScriptRoot -ChildPath "MainApp"
@@ -29,7 +46,7 @@ $FilesFolderPath = Join-Path -Path $PSScriptRoot -ChildPath "Files"
 $SettingsFilePath = Join-Path -Path $FilesFolderPath -ChildPath "Settings.txt"
 
 # Список настроек, которые сохраняются и используются в скрипте:
-$script:SettingsKeys = @('Language', 'Mode', 'DebugEnabled', 'KeychainEnabled', 'BatchAllAccountsEnabled', 'UpdateCheckEnabled')
+$script:SettingsKeys = @('Language', 'Mode', 'DebugEnabled', 'KeychainEnabled', 'BatchAllAccountsEnabled', 'UpdateCheckEnabled', 'IpatoolMaxParallel')
 
 # Функция чтения настроек из Files/Settings.txt:
 function Get-Settings {
@@ -105,6 +122,12 @@ $script:IsDebugEnabled = $SavedSettings['DebugEnabled'] -eq 'True'
 $script:KeychainEnabled = if ($SavedSettings['KeychainEnabled'] -in @('True', 'False')) { $SavedSettings['KeychainEnabled'] -eq 'True' } else { $script:KeychainEnabled }
 $script:BatchAllAccountsEnabled = if ($SavedSettings['BatchAllAccountsEnabled'] -in @('True', 'False')) { $SavedSettings['BatchAllAccountsEnabled'] -eq 'True' } else { $script:BatchAllAccountsEnabled }
 $script:UpdateCheckEnabled = if ($SavedSettings['UpdateCheckEnabled'] -in @('True', 'False')) { $SavedSettings['UpdateCheckEnabled'] -eq 'True' } else { $script:UpdateCheckEnabled }
+$script:IpatoolMaxParallel = if ($SavedSettings['IpatoolMaxParallel'] -match '^[1-9][0-9]*$') { if ($SavedSettings['IpatoolMaxParallel'].Length -gt 3) { 100 } else { [Math]::Min([int]$SavedSettings['IpatoolMaxParallel'], 100) } } else { $script:IpatoolMaxParallel }
+
+# Замена некорректного значения IpatoolMaxParallel в Files/Settings.txt при запуске:
+if ($SavedSettings.Contains('IpatoolMaxParallel')) {
+	Set-Setting -Key "IpatoolMaxParallel" -Value $script:IpatoolMaxParallel
+}
 
 # Определение архитектуры macOS и Linux:
 if (-not $IsWin) {
@@ -117,7 +140,7 @@ function Get-ArchSubFolder {
 	elseif ($IsMac) {
 		if ($script:Arch -eq "arm64") { return "macOS_arm64" }
 		else { return "macOS_amd64" }
-	} else { return "linux_amd64" }
+	} elseif ($IsLin) { return "linux_amd64" }
 }
 
 # Определение папки с ipatool под текущую систему и архитектуру:
@@ -353,14 +376,14 @@ $LangStrings = @{
 		"InstallerMenu4" = "4. Поблагодарить разработчика"
 		"InstallerMenu5" = "5. Перейти в режим IPA_Downloader (загрузка и установка приложений)"
 		"InstallerMenu6" = "6. Сменить язык (Change Language)"
-		"KbSyncGeneration" = "Формирование kbsync. Это может занять некоторое время..."
+		"KbSyncGeneration" = "Формирование kbsync.`nЭто может занять некоторое время..."
 		"LanguageChanged" = "Язык успешно изменен на русский."
 		"LanguageMenu1" = "1. Русский"
 		"LanguageMenu2" = "2. English"
 		"LanguageMenuTitle" = "Выберите язык (Select language):"
 		"Link" = "Ссылка:"
 		"ListMenuTitle" = "Выберите список для отображения"
-		"LoadingVersionsIDList" = "Загрузка списка ID версий приложения..."
+		"LoadingVersionsIDList" = "Загрузка списка ID версий приложения.`nЭто может занять некоторое время..."
 		"LoggedOut" = "Выполнен выход из аккаунта Apple."
 		"LoginMenu1" = "1. Войти в аккаунт Apple"
 		"LoginMenu2" = "2. Перейти в режим IPA_Installer (только установка приложений)"
@@ -381,6 +404,7 @@ $LangStrings = @{
 		"SelectedVersionsList" = "Выбраны следующие версии:"
 		"TipJar" = "Спасибо за поддержку!"
 		"UpdateAvailableTitle" = "Доступно обновление (версия {0}).`nПерейти на страницу репозитория для загрузки обновления?"
+		"VersionsListLoad" = "Загрузка списка версий приложения.`nЭто может занять некоторое время..."
 	}
 	"EN" = @{
 		"AccountAppsListLoad" = "Loading the list of apps from the Apple account's purchase history.`nThis may take some time..."
@@ -477,14 +501,14 @@ $LangStrings = @{
 		"InstallerMenu4" = "4. Thank the developer"
 		"InstallerMenu5" = "5. Switch to IPA_Downloader mode (download and install apps)"
 		"InstallerMenu6" = "6. Change Language (Сменить язык)"
-		"KbSyncGeneration" = "Generation of kbsync. This may take some time..."
+		"KbSyncGeneration" = "Generation of kbsync.`nThis may take some time..."
 		"LanguageChanged" = "Language successfully changed to English."
 		"LanguageMenu1" = "1. Русский"
 		"LanguageMenu2" = "2. English"
 		"LanguageMenuTitle" = "Выберите язык (Select language):"
 		"Link" = "Link:"
 		"ListMenuTitle" = "Select list to display"
-		"LoadingVersionsIDList" = "Loading list of app version IDs..."
+		"LoadingVersionsIDList" = "Loading list of app version IDs.`nThis may take some time..."
 		"LoggedOut" = "Successfully logged out of Apple account."
 		"LoginMenu1" = "1. Sign in to Apple account"
 		"LoginMenu2" = "2. Switch to IPA_Installer mode (install apps only)"
@@ -505,6 +529,7 @@ $LangStrings = @{
 		"SelectedVersionsList" = "Selected versions:"
 		"TipJar" = "Thanks for your support!"
 		"UpdateAvailableTitle" = "Update available (version {0}).`nOpen the repository page to download the update?"
+		"VersionsListLoad" = "Loading the list of app versions.`nThis may take some time..."
 	}
 }
 
@@ -1924,7 +1949,6 @@ function Move-IPA-Files {
 		foreach ($File in $ipaFiles) {
 			$DestPath = Join-Path -Path $AppsFolderPath -ChildPath $File.Name
 			Move-Item -LiteralPath $File.FullName -Destination $DestPath -Force
-			Separator
 			Write-Host (Get-Lang "FileSaved")
 			
 			$Meta = Get-IPA-Metadata -ipaPath $DestPath
@@ -2154,7 +2178,6 @@ function IPA-Download {
 	$AppRef = @(Get-AppReference -AppID $AppID -BundleID $BundleID)
 	if ($AppRef.Count -eq 0) { return }
 	
-	Separator
 	if (![string]::IsNullOrWhiteSpace($ExternalVersionID)) {
 		# Загрузка сборки по ID версии из пользовательского списка:
 		Invoke-ipatool download @AppRef --external-version-id $ExternalVersionID
@@ -2173,6 +2196,8 @@ function IPA-Select-Versions {
 	
 	$AppRef = @(Get-AppReference -AppID $AppID -BundleID $BundleID)
 	if ($AppRef.Count -eq 0) { return }
+	
+	Write-Host (Get-Lang "LoadingVersionsIDList")
 	
 	$RawOutput = Invoke-ipatool list-versions @AppRef --purchase
 	
@@ -2195,9 +2220,6 @@ function IPA-Select-Versions {
 		Show-Error "ErrorNoVersionsFound"
 		return
 	}
-	
-	Separator
-	Write-Host (Get-Lang "LoadingVersionsIDList")
 	
 	$VersionList = New-Object System.Collections.Generic.List[object]
 	$Counter = 1
@@ -2225,6 +2247,9 @@ function IPA-Select-Versions {
 	
 	$DetailedMapping = @()
 	$DetailCounter = 1
+	
+	Separator
+	Write-Host (Get-Lang "VersionsListLoad")
 	
 	# Запрос метаданных для выбранных ID пулом процессов:
 	$MetadataArguments = New-Object System.Collections.Generic.List[object]
@@ -2320,7 +2345,6 @@ function IPA-Download-With-Version {
 		
 		# Вывод выбранной версии приложения:
 		Write-Host "$VersionsCurrent/$VersionsTotal $(Get-Lang 'SelectedVersion') $($SelectedToDownload.Version)"
-		Separator
 		$FinalID = $SelectedToDownload.ID
 		Invoke-ipatool download @AppRef --external-version-id $FinalID
 		Move-IPA-Files -AppID $AppID -AppName $AppName
@@ -2346,7 +2370,6 @@ function Invoke-AppAction {
 	Write-Host "$Current/$Total $(Get-Lang 'SelectedApp') $DisplayName ($AppIdentifier)"
 	switch ($Action) {
 		"Purchase" {
-			Separator
 			Invoke-ipatool purchase -i $AppID
 			Save-Purchased-App -AppID $AppID -AppNameOnly $AppName
 		}
@@ -2885,7 +2908,7 @@ function Set-ipatoolBinaryPaths {
 	if ($IsWin) {
 		# Добавление папки с ipatool в PATH текущего процесса:
 		Update-PathFolder -NewFolder $FolderPath
-	} else {
+	} elseif ($IsMac -or $IsLin) {
 		# Снятие карантина на macOS:
 		if ($IsMac) {
 			xattr -cr "$FolderPath" 2>$null
@@ -2901,7 +2924,7 @@ function Set-ipatoolBinaryPaths {
 		# Добавление папки с библиотеками в путь поиска библиотек текущего процесса:
 		if ($IsMac) {
 			$env:DYLD_LIBRARY_PATH = if ($env:DYLD_LIBRARY_PATH) { $FolderPath + ":" + $env:DYLD_LIBRARY_PATH } else { $FolderPath }
-		} else {
+		} elseif ($IsLin) {
 			$env:LD_LIBRARY_PATH = if ($env:LD_LIBRARY_PATH) { $FolderPath + ":" + $env:LD_LIBRARY_PATH } else { $FolderPath }
 		}
 	}
@@ -3509,7 +3532,7 @@ function Open-Url {
 			Start-Process -FilePath $Url -ErrorAction Stop
 		} elseif ($IsMac) {
 			Start-Process -FilePath "open" -ArgumentList $Url -ErrorAction Stop
-		} else {
+		} elseif ($IsLin) {
 			Start-Process -FilePath "xdg-open" -ArgumentList $Url -ErrorAction Stop
 		}
 		return $true
@@ -3642,11 +3665,12 @@ function Invoke-SetupWizard {
 	# Установка режима IPA_Downloader по умолчанию:
 	$script:WorkMode = "Downloader"
 	
-	# Сохранение режима работы, состояния keychain-passphrase, запроса покупки/загрузки на всех аккаунтах и проверки обновлений:
+	# Сохранение глобальных переменных:
 	Set-Setting -Key "Mode" -Value $script:WorkMode
 	Set-Setting -Key "KeychainEnabled" -Value $script:KeychainEnabled
 	Set-Setting -Key "BatchAllAccountsEnabled" -Value $script:BatchAllAccountsEnabled
 	Set-Setting -Key "UpdateCheckEnabled" -Value $script:UpdateCheckEnabled
+	Set-Setting -Key "IpatoolMaxParallel" -Value $script:IpatoolMaxParallel
 }
 
 # Функция отображения текущей операционной системы и версии PowerShell:
@@ -4124,6 +4148,7 @@ function Invoke-DownloaderMode {
 	Set-Setting -Key "KeychainEnabled" -Value $script:KeychainEnabled
 	Set-Setting -Key "BatchAllAccountsEnabled" -Value $script:BatchAllAccountsEnabled
 	Set-Setting -Key "UpdateCheckEnabled" -Value $script:UpdateCheckEnabled
+	Set-Setting -Key "IpatoolMaxParallel" -Value $script:IpatoolMaxParallel
 	
 	# Основной цикл:
 	Invoke-DownloaderMenu
