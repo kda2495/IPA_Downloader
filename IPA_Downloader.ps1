@@ -2,7 +2,7 @@
 Set-Location -LiteralPath $PSScriptRoot
 
 # Версия скрипта:
-$ScriptVersion = "4.6.0"
+$ScriptVersion = "4.6.1"
 
 # Переменная состояния keychain-passphrase:
 $script:KeychainEnabled = $false
@@ -154,7 +154,7 @@ $PurchasedAppsListFilePath = Join-Path -Path $FilesFolderPath -ChildPath "Purcha
 $AppsFolderPath = Join-Path -Path $PSScriptRoot -ChildPath "Apps"
 $ipatoolHomePath = Join-Path -Path $HOME -ChildPath ".ipatool"
 $LoginFilePath = Join-Path -Path $ipatoolHomePath -ChildPath "login"
-$AuthFileNames = @("account", "adi-state", "adi-state.gsaid", "cookies", "login")
+$AuthFileNames = @("account", "adi-state", "cookies", "login")
 $AccountNameFileName = "name"
 $AccountStorefrontFileName = "storefront"
 $TempFolderPath = [System.IO.Path]::GetTempPath()
@@ -282,6 +282,7 @@ $script:BinaryFiles = @{}
 # Локализация:
 $LangStrings = @{
 	"RU" = @{
+		"AccountAdd" = "Добавить аккаунт"
 		"AccountAppsListLoad" = "Загрузка списка приложений из истории покупок аккаунта Apple.`nЭто может занять некоторое время..."
 		"AccountAppsListMenu" = "2. Список приложений из истории покупок аккаунта Apple (Files/AppsListAccount.txt)"
 		"AccountAppsListUpdate" = "Обновление списка приложений из истории покупок аккаунта Apple (с {0} года).`nЭто может занять некоторое время..."
@@ -407,6 +408,7 @@ $LangStrings = @{
 		"VersionsListLoad" = "Загрузка списка версий приложения.`nЭто может занять некоторое время..."
 	}
 	"EN" = @{
+		"AccountAdd" = "Add account"
 		"AccountAppsListLoad" = "Loading the list of apps from the Apple account's purchase history.`nThis may take some time..."
 		"AccountAppsListMenu" = "2. List of apps from the Apple account purchase history (Files/AppsListAccount.txt)"
 		"AccountAppsListUpdate" = "Updating the list of apps from the Apple account purchase history (since {0}).`nThis may take some time..."
@@ -943,9 +945,23 @@ function Select-AppleAccount {
 		$Counter++
 	}
 	
+	# Команда добавления аккаунта при отсутствии активного аккаунта:
+	$OptionsCount = $Accounts.Count
+	$AllowAddAccount = !(Test-Path -LiteralPath $LoginFilePath)
+	if ($AllowAddAccount) {
+		$AccountMenuText += "$Counter. $(Get-Lang 'AccountAdd')`n"
+		$OptionsCount = $Counter
+	}
+	
 	Separator
-	$AccountChoice = Read-MenuChoice -MenuText $AccountMenuText -OptionsCount $Accounts.Count -AllowCancel:$AllowCancel
+	$AccountChoice = Read-MenuChoice -MenuText $AccountMenuText -OptionsCount $OptionsCount -AllowCancel:$AllowCancel
 	if ($AccountChoice -eq '0') { return }
+	
+	# Вход в новый аккаунт Apple:
+	if ($AllowAddAccount -and [int]$AccountChoice -eq $OptionsCount) {
+		Connect-AppleAccount
+		return
+	}
 	
 	Switch-AppleAccount -Account $Accounts[[int]$AccountChoice - 1]
 }
@@ -1172,8 +1188,6 @@ function Get-IPA-Metadata {
 	}
 	
 	$Metadata = [PSCustomObject]@{
-		AppName = "App"
-		Version = "0"
 		MinIOS = "NA"
 		Platform = "iOS"
 	}
@@ -1199,26 +1213,6 @@ function Get-IPA-Metadata {
 			$PlistValues = Get-PlistValues -Bytes $PlistBytes -Keys @("MinimumOSVersion", "DTPlatformName", "CFBundleSupportedPlatforms")
 		}
 		
-		# Значения из iTunesMetadata.plist:
-		$MetadataValues = @{}
-		$MetadataEntry = $Zip.GetEntry("iTunesMetadata.plist")
-		if ($MetadataEntry) {
-			$MetadataBytes = Read-ZipEntryBytes -Entry $MetadataEntry
-			$MetadataValues = Get-PlistValues -Bytes $MetadataBytes -Keys @("itemName", "bundleDisplayName", "bundleShortVersionString")
-		}
-		
-		# Название приложения из itemName, при его отсутствии из bundleDisplayName:
-		if ($MetadataValues.ContainsKey("itemName")) {
-			$Metadata.AppName = $MetadataValues["itemName"]
-		} elseif ($MetadataValues.ContainsKey("bundleDisplayName")) {
-			$Metadata.AppName = $MetadataValues["bundleDisplayName"]
-		}
-		
-		# Версия приложения из bundleShortVersionString:
-		if ($MetadataValues.ContainsKey("bundleShortVersionString")) {
-			$Metadata.Version = $MetadataValues["bundleShortVersionString"]
-		}
-		
 		# Минимальная версия iOS из MinimumOSVersion:
 		if ($PlistValues.ContainsKey("MinimumOSVersion")) {
 			$Metadata.MinIOS = $PlistValues["MinimumOSVersion"]
@@ -1240,9 +1234,6 @@ function Get-IPA-Metadata {
 		}
 	} catch { return $null }
 	finally { if ($null -ne $Zip) { $Zip.Dispose() } }
-	
-	$Metadata.AppName = $Metadata.AppName -replace '[\\/:*?"<>|]', ''
-	$Metadata.Version = $Metadata.Version -replace '[\\/:*?"<>|]', ''
 	
 	# Сохранение метаданных в кэше:
 	if ($null -ne $CacheKey) {
@@ -1953,7 +1944,15 @@ function Move-IPA-Files {
 			
 			$Meta = Get-IPA-Metadata -ipaPath $DestPath
 			if ($Meta) {
-				$FinalAppName = $Meta.AppName
+				# Название и версия приложения из имени файла ipatool:
+				$FileBaseName = $File.BaseName -replace '[\\/:*?"<>|]', ''
+				if ($FileBaseName -match '^(.+?)\s+(\S+)$') {
+					$FinalAppName = $Matches[1]
+					$AppVersion = $Matches[2]
+				} else {
+					$FinalAppName = $FileBaseName
+					$AppVersion = "0"
+				}
 				
 				# Проверка Files/AppsList.txt:
 				if ([string]::IsNullOrWhiteSpace($AppName) -or $AppName -eq "Unknown") {
@@ -1972,7 +1971,7 @@ function Move-IPA-Files {
 				$FinalAppName = $FinalAppName -replace '\s*-\s*', '-'
 				
 				# Формирование имени файла с платформой и замена всех пробелов на "_":
-				$NewName = "$($FinalAppName)_$($Meta.Version)_$($Meta.Platform)_$($Meta.MinIOS)+_$($script:CurrentAppleAccount).ipa" -replace '\s+', '_'
+				$NewName = "$($FinalAppName)_$($AppVersion)_$($Meta.Platform)_$($Meta.MinIOS)+_$($script:CurrentAppleAccount).ipa" -replace '\s+', '_'
 				$TargetFile = Join-Path -Path $AppsFolderPath -ChildPath $NewName
 				
 				if (Test-Path -LiteralPath $TargetFile) {
@@ -2197,6 +2196,7 @@ function IPA-Select-Versions {
 	$AppRef = @(Get-AppReference -AppID $AppID -BundleID $BundleID)
 	if ($AppRef.Count -eq 0) { return }
 	
+	Separator
 	Write-Host (Get-Lang "LoadingVersionsIDList")
 	
 	$RawOutput = Invoke-ipatool list-versions @AppRef --purchase
