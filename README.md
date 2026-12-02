@@ -16,7 +16,7 @@
 ### Общие требования для использования:
 * Windows 7-11 (x64)
 * macOS начиная с 10.15 Catalina (поддерживается работа на процессорах Apple Silicon и Intel)
-* Linux (x64 и ARM64: Arch Linux, Ubuntu, Debian, Fedora и другие)
+* Linux (x64: Arch Linux, Ubuntu, Debian, Fedora и другие; требуется glibc 2.34)
 * Установленный PowerShell (входит в состав Windows, для macOS и Linux устанавливается отдельно)
 * Стабильное интернет-соединение
 * Аккаунт Apple с ранее загруженными приложениями
@@ -171,6 +171,9 @@
 * Установите PowerShell: `sudo dnf install powershell`
 * Установите usbmuxd: `sudo dnf install usbmuxd`
 * Включите службу usbmuxd: `sudo systemctl enable --now usbmuxd`
+#### Требования к системе:
+* Архитектура: x64 (amd64). Готовой сборки для ARM64 (aarch64) пока нет
+* glibc 2.34 или новее — Ubuntu 22.04+, Debian 12+, Fedora 35+, RHEL 9+ (проверить версию: `ldd --version`)
 
 ### Как использовать (Linux):
 #### 1. Распакуйте архив IPA_Downloader любым архиватором

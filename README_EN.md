@@ -16,7 +16,7 @@ A script for downloading apps previously purchased in the App Store, including d
 ### General requirements for use:
 * Windows 7-11 (x64)
 * macOS starting from 10.15 Catalina (both Apple Silicon and Intel are supported)
-* Linux (x64 and ARM64: Arch Linux, Ubuntu, Debian, Fedora, etc.)
+* Linux (x64: Arch Linux, Ubuntu, Debian, Fedora, etc.; glibc 2.34 required)
 * PowerShell installed (included with Windows; must be installed separately on macOS and Linux)
 * Stable internet connection
 * An Apple account with previously downloaded apps
@@ -172,6 +172,9 @@ A script for downloading apps previously purchased in the App Store, including d
 * Install PowerShell: `sudo dnf install powershell`
 * Install usbmuxd: `sudo dnf install usbmuxd`
 * Enable usbmuxd service: `sudo systemctl enable --now usbmuxd`
+#### System requirements:
+* Architecture: x64 (amd64). There is no ready-to-use ARM64 (aarch64) build yet
+* glibc 2.34 or newer — Ubuntu 22.04+, Debian 12+, Fedora 35+, RHEL 9+ (check with `ldd --version`)
 
 ### How to use (Linux):
 #### 1. Extract the IPA_Downloader archive using any archiver
