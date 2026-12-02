@@ -2,7 +2,7 @@
 Set-Location -LiteralPath $PSScriptRoot
 
 # Версия скрипта:
-$ScriptVersion = "4.6.1"
+$ScriptVersion = "4.6.2"
 
 # Переменная состояния keychain-passphrase:
 $script:KeychainEnabled = $false
@@ -140,10 +140,7 @@ function Get-ArchSubFolder {
 	elseif ($IsMac) {
 		if ($script:Arch -eq "arm64") { return "macOS_arm64" }
 		else { return "macOS_amd64" }
-	} elseif ($IsLin) {
-		if ($script:Arch -eq "arm64") { return "linux_arm64" }
-		else { return "linux_amd64" }
-	}
+	} elseif ($IsLin) { return "linux_amd64" }
 }
 
 # Определение папки с ipatool под текущую систему и архитектуру:
@@ -168,59 +165,44 @@ $AppsListTempPath = Join-Path -Path $MainAppFolderPath -ChildPath "AppsList_tmp.
 $WarningPath = Join-Path -Path $FilesFolderPath -ChildPath "Warning.txt"
 $WarningTempPath = Join-Path -Path $MainAppFolderPath -ChildPath "Warning_tmp.txt"
 
-# Функция установки шрифта консоли без компиляции кода:
-function Set-ConsoleFont {
-	param (
-		[string]$FontName,
-		[int16]$FontSize
-	)
-	
-	try {
-		try {
-			# Создание типа с функциями kernel32 через System.Reflection.Emit:
-			$FontAssembly = [AppDomain]::CurrentDomain.DefineDynamicAssembly((New-Object System.Reflection.AssemblyName("ConsoleFontNative")), [System.Reflection.Emit.AssemblyBuilderAccess]::Run)
-			$FontType = $FontAssembly.DefineDynamicModule("ConsoleFontNative").DefineType("ConsoleFontNative.Kernel32", [System.Reflection.TypeAttributes]::Public)
-			
-			$GetStdHandleMethod = $FontType.DefinePInvokeMethod("GetStdHandle", "kernel32.dll", [System.Reflection.MethodAttributes]"Public, Static", [System.Reflection.CallingConventions]::Standard, [IntPtr], [Type[]]@([int]), [System.Runtime.InteropServices.CallingConvention]::Winapi, [System.Runtime.InteropServices.CharSet]::Unicode)
-			$GetStdHandleMethod.SetImplementationFlags($GetStdHandleMethod.GetMethodImplementationFlags() -bor [System.Reflection.MethodImplAttributes]::PreserveSig)
-			
-			$SetFontMethod = $FontType.DefinePInvokeMethod("SetCurrentConsoleFontEx", "kernel32.dll", [System.Reflection.MethodAttributes]"Public, Static", [System.Reflection.CallingConventions]::Standard, [int], [Type[]]@([IntPtr], [int], [IntPtr]), [System.Runtime.InteropServices.CallingConvention]::Winapi, [System.Runtime.InteropServices.CharSet]::Unicode)
-			$SetFontMethod.SetImplementationFlags($SetFontMethod.GetMethodImplementationFlags() -bor [System.Reflection.MethodImplAttributes]::PreserveSig)
-			
-			$Kernel32 = $FontType.CreateType()
-		} catch {
-			# Компиляция типа при недоступности System.Reflection.Emit:
-			$Kernel32 = Add-Type -Namespace "ConsoleFontCompiled" -Name "Kernel32" -PassThru -MemberDefinition '[DllImport("kernel32.dll")] public static extern IntPtr GetStdHandle(int nStdHandle); [DllImport("kernel32.dll")] public static extern int SetCurrentConsoleFontEx(IntPtr hConsoleOutput, int bMaximumWindow, IntPtr lpConsoleCurrentFontEx);'
-		}
-		
-		# Заполнение структуры CONSOLE_FONT_INFO_EX в неуправляемой памяти:
-		$FontInfoSize = 84
-		$FontInfo = [System.Runtime.InteropServices.Marshal]::AllocHGlobal($FontInfoSize)
-		try {
-			for ($Offset = 0; $Offset -lt $FontInfoSize; $Offset += 4) {
-				[System.Runtime.InteropServices.Marshal]::WriteInt32($FontInfo, $Offset, 0)
-			}
-			
-			# Размер структуры, высота шрифта и название шрифта:
-			[System.Runtime.InteropServices.Marshal]::WriteInt32($FontInfo, 0, $FontInfoSize)
-			[System.Runtime.InteropServices.Marshal]::WriteInt16($FontInfo, 10, $FontSize)
-			$FaceName = $FontName.ToCharArray()
-			for ($i = 0; $i -lt [Math]::Min($FaceName.Length, 31); $i++) {
-				[System.Runtime.InteropServices.Marshal]::WriteInt16($FontInfo, 20 + 2 * $i, $FaceName[$i])
-			}
-			
-			$null = $Kernel32::SetCurrentConsoleFontEx($Kernel32::GetStdHandle(-11), 0, $FontInfo)
-		} finally {
-			[System.Runtime.InteropServices.Marshal]::FreeHGlobal($FontInfo)
-		}
-	} catch { }
-}
-
 # Настройка консоли на Windows:
 if ($IsWin) {
 	# Установка шрифта консоли вне Windows Terminal:
 	if (-not $env:WT_SESSION) {
-		Set-ConsoleFont -FontName "Consolas" -FontSize 16
+		# Компиляция типа при первом запуске в текущей сессии:
+		if (-not ('ConsoleFont' -as [type])) {
+			Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+public class ConsoleFont {
+	[StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+	public struct CONSOLE_FONT_INFO_EX {
+		public uint cbSize;
+		public uint nFont;
+		public short dwFontSizeX;
+		public short dwFontSizeY;
+		public int FontFamily;
+		public int FontWeight;
+		[MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)]
+		public string FaceName;
+	}
+	[DllImport("kernel32.dll", SetLastError = true)]
+	public static extern bool SetCurrentConsoleFontEx(IntPtr hConsoleOutput, bool bMaximumWindow, ref CONSOLE_FONT_INFO_EX lpConsoleCurrentFontEx);
+	[DllImport("kernel32.dll", SetLastError = true)]
+	public static extern IntPtr GetStdHandle(int nStdHandle);
+	public static void SetFont(string fontName, short fontSize = 12) {
+		IntPtr hConsole = GetStdHandle(-11);
+		CONSOLE_FONT_INFO_EX fontInfo = new CONSOLE_FONT_INFO_EX();
+		fontInfo.cbSize = (uint)Marshal.SizeOf(fontInfo);
+		fontInfo.FaceName = fontName;
+		fontInfo.dwFontSizeY = fontSize;
+		SetCurrentConsoleFontEx(hConsole, false, ref fontInfo);
+	}
+}
+"@
+		}
+		
+		[ConsoleFont]::SetFont("Consolas", 16)
 	}
 	
 	# Настройка размера буфера экрана:
@@ -299,7 +281,7 @@ $LangStrings = @{
 		"AccountSwitchMenuTitle" = "Выберите аккаунт Apple для перехода"
 		"AskAppNumDownload" = "Введите порядковые номера (№) приложений для загрузки"
 		"AskAppNumPurchase" = "Введите порядковые номера (№) приложений для покупки"
-		"AskAppSearch" = "Введите название приложения или ID приложений"
+		"AskAppSearch" = "Введите название приложения, ID или ссылку с ID"
 		"AskDeviceNum" = "Введите порядковые номера (№) устройств для установки"
 		"AskDeviceNumApps" = "Введите порядковый номер (№) устройства для получения списка приложений"
 		"AskFileNum" = "Введите порядковые номера (№) файлов для установки"
@@ -326,9 +308,9 @@ $LangStrings = @{
 		"DebugDisabled" = "Режим разработчика отключен."
 		"DeviceAppsListLoad" = "Получение списка приложений, установленных на устройстве..."
 		"DeviceAppsListMenu" = "3. Список приложений, установленных на устройстве"
-		"DownloaderMenu1" = "1. Поиск приложений по названию или ID и покупка (без загрузки)"
-		"DownloaderMenu2" = "2. Поиск приложений по названию или ID и загрузка последней версии"
-		"DownloaderMenu3" = "3. Поиск приложений по названию или ID и загрузка (с выбором версии)"
+		"DownloaderMenu1" = "1. Поиск приложений по названию, ID или ссылке с ID и покупка (без загрузки)"
+		"DownloaderMenu2" = "2. Поиск приложений по названию, ID или ссылке с ID и загрузка последней версии"
+		"DownloaderMenu3" = "3. Поиск приложений по названию, ID или ссылке с ID и загрузка (с выбором версии)"
 		"DownloaderMenu4" = "4. Выбор готового списка приложений и покупка (без загрузки)"
 		"DownloaderMenu5" = "5. Выбор готового списка приложений и загрузка последней версии"
 		"DownloaderMenu6" = "6. Выбор готового списка приложений и загрузка (с выбором версии)"
@@ -355,7 +337,6 @@ $LangStrings = @{
 		"ErrorNoOtherAccounts" = "Ошибка: Других аккаунтов Apple не найдено."
 		"ErrorNoVersionsFound" = "Ошибка: Версии приложения не найдены."
 		"ErrorOpenUrl" = "Ошибка: Не удалось открыть страницу."
-		"ErrorUnsupportedArch" = "Ошибка: Для вашей системы и архитектуры нет файлов в папке MainApp ({0}).`nДоступные сборки: {1}"
 		"ErrorUpdateCheck" = "Ошибка: Не удалось проверить наличие обновлений."
 		"FileName" = "Имя файла:"
 		"FileSaved" = "Готово. Файл сохранен в папку Apps."
@@ -381,7 +362,6 @@ $LangStrings = @{
 		"InstallerMenu4" = "4. Поблагодарить разработчика"
 		"InstallerMenu5" = "5. Перейти в режим IPA_Downloader (загрузка и установка приложений)"
 		"InstallerMenu6" = "6. Сменить язык (Change Language)"
-		"KbSyncGeneration" = "Формирование kbsync.`nЭто может занять некоторое время..."
 		"LanguageChanged" = "Язык успешно изменен на русский."
 		"LanguageMenu1" = "1. Русский"
 		"LanguageMenu2" = "2. English"
@@ -426,7 +406,7 @@ $LangStrings = @{
 		"AccountSwitchMenuTitle" = "Select Apple account to switch to"
 		"AskAppNumDownload" = "Enter index numbers (#) of apps to download"
 		"AskAppNumPurchase" = "Enter index numbers (#) of apps to purchase"
-		"AskAppSearch" = "Enter app name or app IDs"
+		"AskAppSearch" = "Enter app name, IDs or link with ID"
 		"AskDeviceNum" = "Enter index numbers (#) of devices to install on"
 		"AskDeviceNumApps" = "Enter index number (#) of the device to get the apps list"
 		"AskFileNum" = "Enter index numbers (#) of files to install"
@@ -453,9 +433,9 @@ $LangStrings = @{
 		"DebugDisabled" = "Developer mode disabled."
 		"DeviceAppsListLoad" = "Getting the list of apps installed on the device..."
 		"DeviceAppsListMenu" = "3. List of apps installed on the device"
-		"DownloaderMenu1" = "1. Search for apps by name or ID and purchase (without downloading)"
-		"DownloaderMenu2" = "2. Search for apps by name or ID and download the latest version"
-		"DownloaderMenu3" = "3. Search for apps by name or ID and download (with version selection)"
+		"DownloaderMenu1" = "1. Search for apps by name, ID or link with ID and purchase (without downloading)"
+		"DownloaderMenu2" = "2. Search for apps by name, ID or link with ID and download the latest version"
+		"DownloaderMenu3" = "3. Search for apps by name, ID or link with ID and download (with version selection)"
 		"DownloaderMenu4" = "4. Select a prepared app list and purchase (without downloading)"
 		"DownloaderMenu5" = "5. Select a prepared app list and download the latest version"
 		"DownloaderMenu6" = "6. Select a prepared app list and download (with version selection)"
@@ -482,7 +462,6 @@ $LangStrings = @{
 		"ErrorNoOtherAccounts" = "Error: No other Apple accounts found."
 		"ErrorNoVersionsFound" = "Error: No app versions found."
 		"ErrorOpenUrl" = "Error: Failed to open the page."
-		"ErrorUnsupportedArch" = "Error: No files for your system and architecture in the MainApp folder ({0}).`nAvailable builds: {1}"
 		"ErrorUpdateCheck" = "Error: Failed to check for updates."
 		"FileName" = "File name:"
 		"FileSaved" = "Done. File saved to the Apps folder."
@@ -508,7 +487,6 @@ $LangStrings = @{
 		"InstallerMenu4" = "4. Thank the developer"
 		"InstallerMenu5" = "5. Switch to IPA_Downloader mode (download and install apps)"
 		"InstallerMenu6" = "6. Change Language (Сменить язык)"
-		"KbSyncGeneration" = "Generation of kbsync.`nThis may take some time..."
 		"LanguageChanged" = "Language successfully changed to English."
 		"LanguageMenu1" = "1. Русский"
 		"LanguageMenu2" = "2. English"
@@ -788,11 +766,6 @@ function Connect-AppleAccount {
 		if ($LASTEXITCODE -eq 0) {
 			# Создание пустого файла login для фиксации успешной авторизации:
 			New-Item -Path $LoginFilePath -ItemType File -Force | Out-Null
-			
-			# Формирование kbsync:
-			Separator
-			Write-Host (Get-Lang "KbSyncGeneration")
-			$null = Invoke-ipatool kbsync --refresh
 			
 			# Сохранение keychain-passphrase с шифрованием после успешного входа:
 			if ($IsWin -and !([string]::IsNullOrEmpty($script:Kp))) {
@@ -2489,6 +2462,41 @@ function Invoke-AccountsBatch {
 	}
 }
 
+# Функция определения ID приложений из чисел, значений с id и ссылок:
+function Resolve-AppIDInput {
+	param ([string]$Value)
+	
+	# Признак значений после ссылки:
+	$AfterLink = $false
+	
+	# Разделение части ввода по пробелам:
+	foreach ($Token in @($Value -split '\s+' | Where-Object { $_ -ne '' })) {
+		# Ссылка на приложение до первого пробела:
+		if ($Token -match '^https?://') {
+			$AfterLink = $true
+			
+			# Поиск первого числа из 6 и более знаков в ссылке:
+			$LinkMatch = [regex]::Match($Token, '\d{6,}')
+			$LinkID = if ($LinkMatch.Success) { $LinkMatch.Value } else { $null }
+			
+			[PSCustomObject]@{ IsLink = $true; ID = $LinkID }
+			continue
+		}
+		
+		# ID числом или с id перед числом:
+		if ($Token -match '^(?:id)?(\d{6,})$') {
+			[PSCustomObject]@{ IsLink = $false; ID = $Matches[1] }
+			continue
+		}
+		
+		# Пропуск текста после ссылки:
+		if ($AfterLink) { continue }
+		
+		# Значение, не являющееся ID:
+		[PSCustomObject]@{ IsLink = $false; ID = $null }
+	}
+}
+
 # Функция поиска приложений по названию или ID приложений:
 function Search-Apps {
 	param (
@@ -2510,12 +2518,23 @@ function Search-Apps {
 			continue
 		}
 		
+		# Определение ID приложений из чисел, значений с id и ссылок:
+		$ParsedInputs = @($IDParts | ForEach-Object { Resolve-AppIDInput -Value $_ })
+		$HasLink = @($ParsedInputs | Where-Object { $_.IsLink }).Count -gt 0
+		$AllIDs = @($ParsedInputs | Where-Object { $null -eq $_.ID }).Count -eq 0
+		
+		# Ссылка без числа из 6 и более знаков или ссылка вместе с названием:
+		if ($HasLink -and -not $AllIDs) {
+			Show-Error "ErrorInvalidInput"
+			continue
+		}
+		
 		# Определение ввода ID приложения из 6 и более цифр:
-		if (@($IDParts | Where-Object { $_ -notmatch '^\d{6,}$' }).Count -eq 0) {
+		if ($AllIDs) {
 			$IDApps = @()
 			
 			# Исключение повторно введенных ID:
-			foreach ($ID in @($IDParts | Select-Object -Unique)) {
+			foreach ($ID in @($ParsedInputs | ForEach-Object { $_.ID } | Select-Object -Unique)) {
 				$AppNames = Resolve-AppDisplayName -AppID $ID
 				$IDApps += [PSCustomObject]@{
 					ID = $ID
@@ -4077,13 +4096,13 @@ function Invoke-DownloaderMenu {
 		$SwitchValue = "$(Read-Host $MainMenu)".Trim()
 		switch ($SwitchValue) {
 			
-			# 1. Поиск приложений по названию или ID и покупка (без загрузки):
+			# 1. Поиск приложений по названию, ID или ссылке с ID и покупка (без загрузки):
 			"1" { Invoke-AccountsBatch -Apps (Search-Apps -PromptKey 'AskAppNumPurchase') -Action "Purchase" }
 			
-			# 2. Поиск приложений по названию или ID и загрузка последней версии:
+			# 2. Поиск приложений по названию, ID или ссылке с ID и загрузка последней версии:
 			"2" { Invoke-AccountsBatch -Apps (Search-Apps -PromptKey 'AskAppNumDownload') -Action "Download" }
 			
-			# 3. Поиск приложений по названию или ID и загрузка (с выбором версии):
+			# 3. Поиск приложений по названию, ID или ссылке с ID и загрузка (с выбором версии):
 			"3" { Invoke-AccountsBatch -Apps (Search-Apps -PromptKey 'AskAppNumDownload') -Action "DownloadVersion" }
 			
 			# 4. Выбор готового списка приложений и покупка (без загрузки):
@@ -4193,15 +4212,6 @@ while ($true) {
 	
 	# Проверка наличия необходимых файлов под текущую операционную систему и архитектуру:
 	if (-not $script:DependenciesChecked) {
-		# Проверка наличия папки с файлами под текущую систему и архитектуру:
-		if (-not (Test-Path -LiteralPath $script:BinaryFolderPath)) {
-			$AvailableFolders = @(Get-ChildItem -LiteralPath $MainAppFolderPath -Directory -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name)
-			Separator
-			Write-Host ((Get-Lang "ErrorUnsupportedArch") -f $script:ArchSubFolder, ($AvailableFolders -join ", ")) -ForegroundColor DarkRed
-			Separator
-			exit
-		}
-		
 		$MissingFiles = Get-MissingBinaryFiles -FolderPath $script:BinaryFolderPath
 		Check-RequiredFiles -MissingFiles $MissingFiles
 		Set-ipatoolBinaryPaths -FolderPath $script:BinaryFolderPath
