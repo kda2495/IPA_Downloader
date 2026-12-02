@@ -22,14 +22,14 @@ A script for downloading apps previously purchased in the App Store, including d
 * An Apple account with previously downloaded apps
 ### Script Features:
 #### IPA_Downloader (downloading and installing apps):
-* Search for apps by name or ID and purchase (without downloading)
-* Search for apps by name or ID and download latest version
-* Search for apps by name or ID and download (with version selection)
+* Search for apps by name, ID or link with ID and purchase (without downloading)
+* Search for apps by name, ID or link with ID and download the latest version
+* Search for apps by name, ID or link with ID and download (with version selection)
 * Select a prepared app list and purchase (without downloading):
 1. Popular apps list
 2. List of popular apps not purchased by the script
 3. Custom apps list
-* Select a prepared app list and download latest version:
+* Select a prepared app list and download the latest version:
 1. Popular apps list
 2. List of apps from the Apple account purchase history
 3. List of apps installed on the device
@@ -207,28 +207,36 @@ A script for downloading apps previously purchased in the App Store, including d
 
 ## Script commands description:
 ### IPA_Downloader (downloading and installing apps):
-#### 1. Search for apps by name or ID and purchase (without downloading):
-* Enter the app name or app IDs to search
+#### 1. Search for apps by name, ID or link with ID and purchase (without downloading):
+* Enter the app name, IDs or link with IDs to search
 * Press Enter
-* If an app name is entered, a list of found apps will be displayed
+
+* If an app name is entered:
+* A list of found apps will be displayed
 * Enter the index numbers (#) of the apps to purchase
 * Press Enter
 * The script will purchase the selected apps
 
-* If app IDs are entered, the script will purchase the specified apps
-#### 2. Search for apps by name or ID and download the latest version:
-* Enter the app name or app IDs to search
+* If app IDs or link with ID are entered:
+* The script will purchase the specified apps
+#### 2. Search for apps by name, ID or link with ID and download the latest version:
+* Enter the app name, IDs or link with IDs to search
 * Press Enter
-* If an app name is entered, a list of found apps will be displayed
+
+* If an app name is entered:
+* A list of found apps will be displayed
 * Enter the index numbers (#) of the apps to download
 * Press Enter
 * The script will download the selected apps
 
-* If app IDs are entered, the script will download the specified apps
-#### 3. Search for apps by name or ID and download (with version selection):
-* Enter the app name or app IDs to search
+* If app IDs or link with ID are entered:
+* The script will purchase the specified apps
+#### 3. Search for apps by name, ID or link with ID and download (with version selection):
+* Enter the app name, IDs or link with IDs to search
 * Press Enter
-* If an app name is entered, a list of found apps will be displayed
+
+* If an app name is entered:
+* A list of found apps will be displayed
 * Enter the index numbers (#) of the apps to display app version IDs
 * Press Enter
 * A list of app version IDs will be displayed (from the first to the latest)
@@ -239,7 +247,7 @@ A script for downloading apps previously purchased in the App Store, including d
 * Press Enter
 * The script will download the selected app versions
 
-* If app IDs are entered:
+* If app IDs or link with ID are entered:
 * A list of app version IDs will be displayed (from the first to the latest)
 * Enter index numbers (#) of version IDs or version IDs to display app versions
 * Press Enter
@@ -357,7 +365,7 @@ A script for downloading apps previously purchased in the App Store, including d
 ### 2. Can I install my apps on another person’s device?
 * Yes, you can!
 * Sign in to the script with the Apple account that previously purchased the required apps
-* Use command 2 (Search for apps by name or ID and download the latest version) or 5 (5. Select a prepared app list and download the latest version)
+* Use command 2 (Search for apps by name, ID or link with ID and download the latest version) or 5 (5. Select a prepared app list and download the latest version)
 * Download the required apps
 * Connect the other person’s iPhone via USB and tap `Trust` when the `Trust This Computer?` prompt appears
 * Enter command 8 (Install apps from the Apps folder)
