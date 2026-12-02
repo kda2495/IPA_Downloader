@@ -140,7 +140,10 @@ function Get-ArchSubFolder {
 	elseif ($IsMac) {
 		if ($script:Arch -eq "arm64") { return "macOS_arm64" }
 		else { return "macOS_amd64" }
-	} elseif ($IsLin) { return "linux_amd64" }
+	} elseif ($IsLin) {
+		if ($script:Arch -eq "arm64") { return "linux_arm64" }
+		else { return "linux_amd64" }
+	}
 }
 
 # Определение папки с ipatool под текущую систему и архитектуру:
@@ -337,6 +340,7 @@ $LangStrings = @{
 		"ErrorNoOtherAccounts" = "Ошибка: Других аккаунтов Apple не найдено."
 		"ErrorNoVersionsFound" = "Ошибка: Версии приложения не найдены."
 		"ErrorOpenUrl" = "Ошибка: Не удалось открыть страницу."
+		"ErrorUnsupportedArch" = "Ошибка: Для вашей системы и архитектуры нет файлов в папке MainApp ({0}).`nДоступные сборки: {1}"
 		"ErrorUpdateCheck" = "Ошибка: Не удалось проверить наличие обновлений."
 		"FileName" = "Имя файла:"
 		"FileSaved" = "Готово. Файл сохранен в папку Apps."
@@ -462,6 +466,7 @@ $LangStrings = @{
 		"ErrorNoOtherAccounts" = "Error: No other Apple accounts found."
 		"ErrorNoVersionsFound" = "Error: No app versions found."
 		"ErrorOpenUrl" = "Error: Failed to open the page."
+		"ErrorUnsupportedArch" = "Error: No files for your system and architecture in the MainApp folder ({0}).`nAvailable builds: {1}"
 		"ErrorUpdateCheck" = "Error: Failed to check for updates."
 		"FileName" = "File name:"
 		"FileSaved" = "Done. File saved to the Apps folder."
@@ -4212,6 +4217,15 @@ while ($true) {
 	
 	# Проверка наличия необходимых файлов под текущую операционную систему и архитектуру:
 	if (-not $script:DependenciesChecked) {
+		# Проверка наличия папки с файлами под текущую систему и архитектуру:
+		if (-not (Test-Path -LiteralPath $script:BinaryFolderPath)) {
+			$AvailableFolders = @(Get-ChildItem -LiteralPath $MainAppFolderPath -Directory -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name)
+			Separator
+			Write-Host ((Get-Lang "ErrorUnsupportedArch") -f $script:ArchSubFolder, ($AvailableFolders -join ", ")) -ForegroundColor DarkRed
+			Separator
+			exit
+		}
+		
 		$MissingFiles = Get-MissingBinaryFiles -FolderPath $script:BinaryFolderPath
 		Check-RequiredFiles -MissingFiles $MissingFiles
 		Set-ipatoolBinaryPaths -FolderPath $script:BinaryFolderPath
