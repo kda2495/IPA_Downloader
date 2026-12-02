@@ -16,7 +16,7 @@
 ### Общие требования для использования:
 * Windows 7-11 (x64)
 * macOS начиная с 10.15 Catalina (поддерживается работа на процессорах Apple Silicon и Intel)
-* Linux (x64 и ARM64: Arch Linux, Ubuntu, Debian, Fedora и другие)
+* Linux (x64: Arch Linux, Ubuntu, Debian, Fedora и другие; требуется glibc 2.34)
 * Установленный PowerShell (входит в состав Windows, для macOS и Linux устанавливается отдельно)
 * Стабильное интернет-соединение
 * Аккаунт Apple с ранее загруженными приложениями
@@ -160,17 +160,22 @@
 ### Требования для Linux:
 #### Установите необходимые пакеты:
 #### Arch Linux / Manjaro:
-* Установите PowerShell: `sudo pacman -S powershell-bin` (или через AUR: `yay -S powershell-bin`)
+* Установите PowerShell из AUR: `yay -S powershell-bin` (или `paru -S powershell-bin`)
 * Установите usbmuxd: `sudo pacman -S usbmuxd`
 * Включите службу usbmuxd: `sudo systemctl enable --now usbmuxd`
 #### Ubuntu / Debian:
-* Установите PowerShell: [Инструкция Microsoft](https://learn.microsoft.com/powershell/scripting/install/install-ubuntu) или `sudo snap install powershell --classic`
+* Установите PowerShell: [Ubuntu](https://learn.microsoft.com/powershell/scripting/install/install-ubuntu), [Debian](https://learn.microsoft.com/powershell/scripting/install/install-debian) или `sudo snap install powershell --classic` (в Debian snapd ставится отдельно: `sudo apt install snapd`)
 * Установите usbmuxd: `sudo apt install usbmuxd`
 * Включите службу usbmuxd: `sudo systemctl enable --now usbmuxd`
 #### Fedora / RHEL:
+* Подключите репозиторий Microsoft: `sudo dnf install https://packages.microsoft.com/config/rhel/9/packages-microsoft-prod.rpm`
 * Установите PowerShell: `sudo dnf install powershell`
 * Установите usbmuxd: `sudo dnf install usbmuxd`
 * Включите службу usbmuxd: `sudo systemctl enable --now usbmuxd`
+* Утилиты для работы с устройством (`ideviceinstaller`, `ideviceinfo`, `idevice_id`) устанавливать не нужно — они входят в комплект
+#### Требования к системе:
+* Архитектура: x64 (amd64). Готовой сборки для ARM64 (aarch64) пока нет
+* glibc 2.34 или новее — Ubuntu 22.04+, Debian 12+, Fedora 35+, RHEL 9+ (проверить версию: `ldd --version`)
 
 ### Как использовать (Linux):
 #### 1. Распакуйте архив IPA_Downloader любым архиватором

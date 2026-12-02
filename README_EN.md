@@ -16,7 +16,7 @@ A script for downloading apps previously purchased in the App Store, including d
 ### General requirements for use:
 * Windows 7-11 (x64)
 * macOS starting from 10.15 Catalina (both Apple Silicon and Intel are supported)
-* Linux (x64 and ARM64: Arch Linux, Ubuntu, Debian, Fedora, etc.)
+* Linux (x64: Arch Linux, Ubuntu, Debian, Fedora, etc.; glibc 2.34 required)
 * PowerShell installed (included with Windows; must be installed separately on macOS and Linux)
 * Stable internet connection
 * An Apple account with previously downloaded apps
@@ -161,17 +161,22 @@ A script for downloading apps previously purchased in the App Store, including d
 ### Linux requirements:
 #### Install the required packages:
 #### Arch Linux / Manjaro:
-* Install PowerShell: `sudo pacman -S powershell-bin` (or via AUR: `yay -S powershell-bin`)
+* Install PowerShell from AUR: `yay -S powershell-bin` (or `paru -S powershell-bin`)
 * Install usbmuxd: `sudo pacman -S usbmuxd`
 * Enable usbmuxd service: `sudo systemctl enable --now usbmuxd`
 #### Ubuntu / Debian:
-* Install PowerShell: [Microsoft Instructions](https://learn.microsoft.com/powershell/scripting/install/install-ubuntu) or `sudo snap install powershell --classic`
+* Install PowerShell: [Ubuntu](https://learn.microsoft.com/powershell/scripting/install/install-ubuntu), [Debian](https://learn.microsoft.com/powershell/scripting/install/install-debian) or `sudo snap install powershell --classic` (on Debian snapd must be installed first: `sudo apt install snapd`)
 * Install usbmuxd: `sudo apt install usbmuxd`
 * Enable usbmuxd service: `sudo systemctl enable --now usbmuxd`
 #### Fedora / RHEL:
+* Add the Microsoft repository: `sudo dnf install https://packages.microsoft.com/config/rhel/9/packages-microsoft-prod.rpm`
 * Install PowerShell: `sudo dnf install powershell`
 * Install usbmuxd: `sudo dnf install usbmuxd`
 * Enable usbmuxd service: `sudo systemctl enable --now usbmuxd`
+* Device tools (`ideviceinstaller`, `ideviceinfo`, `idevice_id`) do not need to be installed — they ship with the script
+#### System requirements:
+* Architecture: x64 (amd64). There is no ready-to-use ARM64 (aarch64) build yet
+* glibc 2.34 or newer — Ubuntu 22.04+, Debian 12+, Fedora 35+, RHEL 9+ (check with `ldd --version`)
 
 ### How to use (Linux):
 #### 1. Extract the IPA_Downloader archive using any archiver
