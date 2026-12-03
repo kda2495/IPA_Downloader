@@ -16,8 +16,8 @@ $script:UpdateCheckEnabled = $true
 # Максимальное число одновременно запускаемых процессов ipatool при запросе метаданных версий:
 $script:IpatoolMaxParallel = 4
 
-# Виды покупок, отображаемые в списке приложений из истории покупок аккаунта Apple:
-$script:AccountAppKinds = @("iOS App", "Mac App")
+# Виды покупок, исключаемые из списка приложений из истории покупок аккаунта Apple:
+$script:AccountExcludedKinds = @("TopUp", "Subscription", "In-App Purchase", "Ringtone", "Book", "Playlist", "Song")
 
 # Определение операционной системы:
 $IsWin = $false
@@ -160,13 +160,13 @@ $LoginFilePath = Join-Path -Path $ipatoolHomePath -ChildPath "login"
 $AuthFileNames = @("account", "adi-state", "cookies", "login")
 $AccountNameFileName = "name"
 $AccountStorefrontFileName = "storefront"
-$TempFolderPath = [System.IO.Path]::GetTempPath()
+$TempFolderPath = $AppsFolderPath
 $TempipaFilePath = Join-Path -Path $TempFolderPath -ChildPath "Temp.ipa"
 $AppsListPath = Join-Path -Path $FilesFolderPath -ChildPath "AppsList.txt"
 $AppsListCustomPath = Join-Path -Path $FilesFolderPath -ChildPath "AppsListCustom.txt"
-$AppsListTempPath = Join-Path -Path $MainAppFolderPath -ChildPath "AppsList_tmp.txt"
+$AppsListTempPath = Join-Path -Path $FilesFolderPath -ChildPath "AppsList_tmp.txt"
 $WarningPath = Join-Path -Path $FilesFolderPath -ChildPath "Warning.txt"
-$WarningTempPath = Join-Path -Path $MainAppFolderPath -ChildPath "Warning_tmp.txt"
+$WarningTempPath = Join-Path -Path $FilesFolderPath -ChildPath "Warning_tmp.txt"
 
 # Настройка консоли на Windows:
 if ($IsWin) {
@@ -355,7 +355,6 @@ $LangStrings = @{
 		"HeaderNum" = "№"
 		"HeaderPurchaseDate" = "Дата покупки:"
 		"HeaderReleaseDate" = "Дата выхода:"
-		"HeaderUDID" = "UDID:"
 		"HeaderVersion" = "Версия:"
 		"HeaderVersionID" = "ID версии:"
 		"InstallApp" = "Установка:"
@@ -481,7 +480,6 @@ $LangStrings = @{
 		"HeaderNum" = "#"
 		"HeaderPurchaseDate" = "Purchase date:"
 		"HeaderReleaseDate" = "Release date:"
-		"HeaderUDID" = "UDID:"
 		"HeaderVersion" = "Version:"
 		"HeaderVersionID" = "Version ID:"
 		"InstallApp" = "Installing:"
@@ -713,7 +711,13 @@ function Read-MenuChoice {
 	)
 	
 	while ($true) {
-		$Choice = "$(Read-Host $MenuText)".Trim()
+		$Choice = Read-InputLine -Prompt $MenuText
+		
+		# Отмена или завершение работы при закрытом потоке ввода:
+		if ($null -eq $Choice) {
+			if ($AllowCancel) { return '0' }
+			exit
+		}
 		
 		if ($AllowCancel -and $Choice -eq '0') { return '0' }
 		
@@ -1514,10 +1518,10 @@ function Get-Purchased-Apps {
 		$Apps = @($AppsMatch.Groups[1].Value | ConvertFrom-Json -ErrorAction Stop | ForEach-Object { $_ })
 	} catch { return [PSCustomObject]@{ Success = $false; Output = ""; Apps = @() } }
 	
-	# Отбор покупок с видом iOS App и Mac App:
+	# Исключение видов покупок из списка исключений:
 	$Apps = @(
 		$Apps |
-			Where-Object { ![string]::IsNullOrWhiteSpace([string]$_.id) -and ([string]$_.kind).Trim() -in $script:AccountAppKinds }
+			Where-Object { ![string]::IsNullOrWhiteSpace([string]$_.id) -and ([string]$_.kind).Trim() -notin $script:AccountExcludedKinds }
 	)
 	
 	# Порядок вывода списка приложений из истории покупок аккаунта Apple:
@@ -1588,7 +1592,7 @@ function Get-Account-Apps {
 	$CachedApps = @(Read-AppsListFile -FilePath $CachePath)
 	
 	# Удаление из списка приложений из истории покупок аккаунта Apple иных видов покупок:
-	$FilteredCachedApps = @($CachedApps | Where-Object { ([string]$_.Kind) -in $script:AccountAppKinds })
+	$FilteredCachedApps = @($CachedApps | Where-Object { ([string]$_.Kind) -notin $script:AccountExcludedKinds })
 	if ($FilteredCachedApps.Count -ne $CachedApps.Count) {
 		$CachedApps = $FilteredCachedApps
 		Save-Account-List -FilePath $CachePath -Apps $CachedApps
@@ -2045,7 +2049,10 @@ function Read-NumberSelection {
 		}
 		
 		$SelectionPrompt = "$(Get-Lang $PromptKey) ($(Get-SelectionRange -MaxCount $MaxCount)) $(Get-Lang 'CancelStep')`n"
-		$Selection = "$(Read-Host $SelectionPrompt)".Trim()
+		$Selection = Read-InputLine -Prompt $SelectionPrompt
+		
+		# Отмена выбора при закрытом потоке ввода:
+		if ($null -eq $Selection) { return $null }
 		
 		if ($Selection -eq '0') { return $null }
 		
@@ -2080,7 +2087,10 @@ function Read-VersionIDSelection {
 		}
 		
 		$SelectionPrompt = "$(Get-Lang 'AskVersionsListNum') ($(Get-SelectionRange -MaxCount $MaxCount)) $(Get-Lang 'CancelStep')`n"
-		$Selection = "$(Read-Host $SelectionPrompt)".Trim()
+		$Selection = Read-InputLine -Prompt $SelectionPrompt
+		
+		# Отмена выбора при закрытом потоке ввода:
+		if ($null -eq $Selection) { return $null }
 		
 		if ($Selection -eq '0') { return $null }
 		
@@ -2502,6 +2512,26 @@ function Resolve-AppIDInput {
 	}
 }
 
+# Функция чтения строки ввода:
+function Read-InputLine {
+	param ([string]$Prompt)
+	
+	# Запрос ввода через Read-Host в Windows:
+	if ($IsWin) { return "$(Read-Host $Prompt)".Trim() }
+	
+	# Вывод запроса в виде Read-Host:
+	Write-Host $Prompt -NoNewline
+	Write-Host ": " -NoNewline
+	
+	# Чтение строки ввода:
+	$InputLine = [Console]::ReadLine()
+	
+	# Завершение ввода при закрытом потоке ввода:
+	if ($null -eq $InputLine) { return $null }
+	
+	return $InputLine.Trim()
+}
+
 # Функция поиска приложений по названию или ID приложений:
 function Search-Apps {
 	param (
@@ -2511,7 +2541,10 @@ function Search-Apps {
 	while ($true) {
 		Separator
 		$SearchPrompt = "$(Get-Lang 'AskAppSearch') $(Get-Lang 'CancelStep')`n"
-		$AppName = "$(Read-Host $SearchPrompt)".Trim()
+		$AppName = Read-InputLine -Prompt $SearchPrompt
+		
+		# Возврат в главное меню при закрытом потоке ввода:
+		if ($null -eq $AppName) { return $null }
 		
 		if ($AppName -eq '0') { return $null }
 		
@@ -3024,8 +3057,8 @@ function Get-ConnectedDevices {
 		foreach ($UDID in $UDIDList) {
 			$UDID = "$UDID".Trim()
 			
-			# Пропуск строк, не похожих на UDID:
-			if ($UDID -notmatch '^[0-9A-Fa-f-]{20,}$') { continue }
+			# Пропуск пустых строк:
+			if ([string]::IsNullOrWhiteSpace($UDID)) { continue }
 			
 			# Пропуск устройства, уже найденного по USB:
 			if ($Devices.UDID -contains $UDID) { continue }
@@ -3045,18 +3078,11 @@ function Get-ConnectedDevices {
 			}
 			if ([string]::IsNullOrWhiteSpace($DeviceName)) { $DeviceName = "Unknown" }
 			
-			# Ограничение длины UDID в таблице:
-			$DisplayUDID = $UDID
-			if ($DisplayUDID.Length -gt 15) {
-				$DisplayUDID = $DisplayUDID.Substring(0, 15) + "…"
-			}
-			
 			$Devices += [PSCustomObject]@{
 				Num = $Devices.Count + 1
 				Name = $DeviceName
 				iOSVersion = $DeviceVersion
 				UDID = $UDID
-				DisplayUDID = $DisplayUDID
 				Connection = $ConnectionType
 			}
 		}
@@ -3069,7 +3095,7 @@ function Get-ConnectedDevices {
 function Show-DevicesTable {
 	param ([array]$Devices)
 	
-	Out-Table -Data $Devices -Headers (Get-Lang "HeaderNum"), (Get-Lang "HeaderDeviceName"), (Get-Lang "HeaderDeviceiOS"), (Get-Lang "HeaderUDID"), (Get-Lang "HeaderKind") -Properties "Num", "Name", "iOSVersion", "DisplayUDID", "Connection"
+	Out-Table -Data $Devices -Headers (Get-Lang "HeaderNum"), (Get-Lang "HeaderDeviceName"), (Get-Lang "HeaderDeviceiOS"), (Get-Lang "HeaderKind") -Properties "Num", "Name", "iOSVersion", "Connection"
 }
 
 # Функция чтения целого числа из массива байт:
@@ -3512,7 +3538,7 @@ function Install-Apps {
 					$NetworkArgs = @(Get-NetworkArgs -Connection $Device.Connection)
 					
 					Separator
-					Write-Host "$(Get-Lang 'InstallDevice') $($Device.Name) ($($Device.DisplayUDID))"
+					Write-Host "$(Get-Lang 'InstallDevice') $($Device.Name)"
 					Separator
 					
 					# Проверка минимальной версии iOS перед установкой:
@@ -3730,6 +3756,7 @@ Get-ChildItem -LiteralPath $PSScriptRoot -Filter "*.ipa.*" -File -ErrorAction Si
 Get-ChildItem -LiteralPath $PSScriptRoot -Filter "*.pkg.tmp.*" -File -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
 if (Test-Path -LiteralPath $AppsListTempPath) { Remove-Item -LiteralPath $AppsListTempPath -Force -ErrorAction SilentlyContinue }
 if (Test-Path -LiteralPath $WarningTempPath) { Remove-Item -LiteralPath $WarningTempPath -Force -ErrorAction SilentlyContinue }
+if (Test-Path -LiteralPath $TempipaFilePath) { Remove-Item -LiteralPath $TempipaFilePath -Force -ErrorAction SilentlyContinue }
 
 # Функция режима IPA_Installer:
 function Invoke-InstallerMode {
@@ -3740,7 +3767,11 @@ function Invoke-InstallerMode {
 		# Вывод меню IPA_Installer:
 		Separator
 		$InstallerMenu = Format-MenuText -Title (Get-Lang 'MenuTitle') -Items (1..6 | ForEach-Object { Get-Lang "InstallerMenu$_" })
-		$SwitchValue = "$(Read-Host $InstallerMenu)".Trim()
+		$SwitchValue = Read-InputLine -Prompt $InstallerMenu
+		
+		# Завершение работы при закрытом потоке ввода:
+		if ($null -eq $SwitchValue) { exit }
+		
 		switch ($SwitchValue) {
 			
 			# 1. Проверка минимальной версии iOS для приложений в папке Apps:
@@ -4059,7 +4090,11 @@ function Invoke-LoginMenu {
 		# Вывод меню:
 		Separator
 		$LoginMenu = Format-MenuText -Title (Get-Lang 'MenuTitle') -Items (1..5 | ForEach-Object { Get-Lang "LoginMenu$_" })
-		$LoginChoice = "$(Read-Host $LoginMenu)".Trim()
+		$LoginChoice = Read-InputLine -Prompt $LoginMenu
+		
+		# Завершение работы при закрытом потоке ввода:
+		if ($null -eq $LoginChoice) { exit }
+		
 		switch ($LoginChoice) {
 			# 1. Войти в аккаунт Apple:
 			"1" { Connect-AppleAccount }
@@ -4098,7 +4133,11 @@ function Invoke-DownloaderMenu {
 		# Вывод меню IPA_Downloader:
 		Separator
 		$MainMenu = Format-MenuText -Title (Get-Lang 'MenuTitle') -Items (1..12 | ForEach-Object { Get-Lang "DownloaderMenu$_" })
-		$SwitchValue = "$(Read-Host $MainMenu)".Trim()
+		$SwitchValue = Read-InputLine -Prompt $MainMenu
+		
+		# Завершение работы при закрытом потоке ввода:
+		if ($null -eq $SwitchValue) { exit }
+		
 		switch ($SwitchValue) {
 			
 			# 1. Поиск приложений по названию, ID или ссылке с ID и покупка (без загрузки):
