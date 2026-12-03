@@ -3057,8 +3057,9 @@ function Get-ConnectedDevices {
 		foreach ($UDID in $UDIDList) {
 			$UDID = "$UDID".Trim()
 			
-			# Пропуск пустых строк:
+			# Пропуск пустых строк и строк, не похожих на UDID:
 			if ([string]::IsNullOrWhiteSpace($UDID)) { continue }
+			if ($UDID -notmatch '^[0-9A-Fa-f][0-9A-Fa-f-]{7,}$') { continue }
 			
 			# Пропуск устройства, уже найденного по USB:
 			if ($Devices.UDID -contains $UDID) { continue }
