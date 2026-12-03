@@ -433,46 +433,54 @@ A script for downloading apps previously purchased in the App Store, including d
 **6. Login error: failed to initialize SAP signer: curl: Timeout was reached:**
 * Failed to connect to SAP, check your internet connection
 
-**7. Error: account is disabled:**
+**7. Login error: HTTP request failed: SSL connect error:**
+* A proxy server may be installed
+* Enter the following in the Windows Command Prompt, run as administrator:
+`netsh winhttp show proxy`
+* The command will display the list of proxy servers in use
+* To remove the proxy server, enter the following in the Windows Command Prompt, run as administrator:
+`netsh winhttp reset proxy`
+
+**8. Error: account is disabled:**
 * Apple account is temporarily locked by Apple (usually due to multiple attempts to enter incorrect password or 2FA code)
 * Account needs to be unlocked via the device or on the [icloud.com](https://icloud.com) website
 
-**8. Not logged in**
+**9. Not logged in**
 * Tools based on ipatool-go were previously used
 * In the script, you need to sign out of your Apple account and sign in again
 
-**9. Download error: invalid response: empty songList:**
+**10. Download error: invalid response: empty songList:**
 * Sign in again to the script using Apple account
 
-**10. Download error: HTTP request failed: Couldn't resolve host name:**
+**11. Download error: HTTP request failed: Couldn't resolve host name:**
 * Failed to connect to Apple servers, check your internet connection
 
-**11. Download error: HTTP request failed: Timeout was reached:**
+**12. Download error: HTTP request failed: Timeout was reached:**
 * Failed to connect to Apple servers, check your internet connection
 
-**12. Download failed after retries: Failure when receiving data from the peer:**
+**13. Download failed after retries: Failure when receiving data from the peer:**
 * Failed to connect to Apple servers, check your internet connection
 * Or sign in again to the script using Apple account
 
-**13. Error: license is required:**
+**14. Error: license is required:**
 * The app was not previously purchased on this Apple account
 
-**14. Purchase error: app not found:**
+**15. Purchase error: app not found:**
 * App purchase failed because the app has been removed from the App Store
 
-**15. Purchase error: item is temporarily unavailable:**
+**16. Purchase error: item is temporarily unavailable:**
 * The app was not previously purchased on this Apple account
 * The purchase failed because the app has been removed from the App Store
 
-**16. Error: This Apple Account is temporarily unable to be used in the iTunes Store because it could not be found. Try again later:**
+**17. Error: This Apple Account is temporarily unable to be used in the iTunes Store because it could not be found. Try again later:**
 * Make any free purchase in the App Store
 
-**17. Error: No connected devices found. Connect a device and trust this computer:**
+**18. Error: No connected devices found. Connect a device and trust this computer:**
 * Connect the device and tap `Trust` when the `Trust This Computer?` prompt appears
 * Make sure the AppleMobileDeviceSupport64 driver is installed
 * Reinstall/install iTunes/Apple Devices or AppleMobileDeviceSupport64
 
-**18. Could not connect to lockdownd:**
+**19. Could not connect to lockdownd:**
 * Issues with connecting to an Apple device
 * Uninstall iTunes/Apple Devices and AppleMobileDeviceSupport64, then delete the folders listed below and reinstall iTunes/Apple Devices or AppleMobileDeviceSupport64
 ```
@@ -484,16 +492,16 @@ C:\Users\%username%\AppData\Roaming\Apple Computer\
 ```
 * Connect the device and tap `Trust` when the `Trust This Computer?` prompt appears
 
-**19. WARNING: could not locate Payload/App.app/SC_Info/App.sinf in archive:**
+**20. WARNING: could not locate Payload/App.app/SC_Info/App.sinf in archive:**
 * App signature not found in the installed .ipa file
 
-**20. ERROR: Install failed. Got error "APIInternalError" with code 0x00000000: Error Domain=IXErrorDomain Code=46:**
+**21. ERROR: Install failed. Got error "APIInternalError" with code 0x00000000: Error Domain=IXErrorDomain Code=46:**
 * Remove the app from the device, restart the device, and try installing the app again
 
-**21. ERROR: Install failed. Got error "PackageExtractionFailed" with code 0x00000000: Could not extract archive:**
+**22. ERROR: Install failed. Got error "PackageExtractionFailed" with code 0x00000000: Could not extract archive:**
 * The device does not have enough storage space to install the app
 
-**22. The app immediately closes when launched after installation:**
+**23. The app immediately closes when launched after installation:**
 * Sign in to the App Store using the account from which the app was downloaded, and install any free app
 * After that, launch the problematic app again
 

@@ -432,46 +432,54 @@
 **6. Login error: failed to initialize SAP signer: curl: Timeout was reached:**
 * Не удалось подключиться к SAP, проверьте ваше интернет-соединение
 
-**7. Error: account is disabled:**
+**7. Login error: HTTP request failed: SSL connect error:**
+* Возможно установлен прокси-сервер
+* Введите в командной строке Windows с запуском от имени администратора:
+`netsh winhttp show proxy`
+* Команда выведет список используемых прокси-серверов
+* Для удаления прокси-сервера введите в командной строке Windows с запуском от имени администратора:
+`netsh winhttp reset proxy`
+
+**8. Error: account is disabled:**
 * Аккаунт Apple временно заблокирован Apple (обычно из-за многократных попыток ввода неверных данных пароля или кода 2FA)
 * Требуется разблокировка аккаунта через устройство или на сайте [icloud.com](https://icloud.com)
 
-**8. Not logged in**
+**9. Not logged in**
 * Ранее использовались инструменты, основанные на ipatool-go
 * В скрипте необходимо выйти из аккаунта Apple и авторизоваться заново
 
-**9. Download error: invalid response: empty songList:**
+**10. Download error: invalid response: empty songList:**
 * Необходимо заново авторизоваться в скрипте с аккаунтом Apple
 
-**10. Download error: HTTP request failed: Couldn't resolve host name:**
+**11. Download error: HTTP request failed: Couldn't resolve host name:**
 * Не удалось подключиться к серверам Apple, проверьте ваше интернет-соединение
 
-**11. Download error: HTTP request failed: Timeout was reached:**
+**12. Download error: HTTP request failed: Timeout was reached:**
 * Не удалось подключиться к серверам Apple, проверьте ваше интернет-соединение
 
-**12. Download failed after retries: Failure when receiving data from the peer:**
+**13. Download failed after retries: Failure when receiving data from the peer:**
 * Не удалось подключиться к серверам Apple, проверьте ваше интернет-соединение
 * Либо попробуйте заново авторизоваться в скрипте с аккаунтом Apple
 
-**13. Error: license is required:**
+**14. Error: license is required:**
 * Приложение не было приобретено на этом аккаунте Apple ранее
 
-**14. Purchase error: app not found:**
+**15. Purchase error: app not found:**
 * Покупка приложения не удалась, так как приложение удалено из App Store
 
-**15. Purchase error: item is temporarily unavailable:**
+**16. Purchase error: item is temporarily unavailable:**
 * Приложение не было приобретено на этом аккаунте Apple ранее
 * Покупка не удалась, так как приложение удалено из App Store
 
-**16. Error: This Apple Account is temporarily unable to be used in the iTunes Store because it could not be found. Try again later:**
+**17. Error: This Apple Account is temporarily unable to be used in the iTunes Store because it could not be found. Try again later:**
 * Необходимо совершить любую бесплатную покупку в App Store
 
-**17. Ошибка: Подключенные устройства не найдены. Подключите устройство и подтвердите доверие компьютеру:**
+**18. Ошибка: Подключенные устройства не найдены. Подключите устройство и подтвердите доверие компьютеру:**
 * Подключите устройство и нажмите `Доверять` при запросе `Доверять этому компьютеру?`
 * Убедитесь, что драйвер AppleMobileDeviceSupport64 установлен
 * Переустановите/установите iTunes/Apple Devices (Устройства Apple) или AppleMobileDeviceSupport64
 
-**18. Could not connect to lockdownd:**
+**19. Could not connect to lockdownd:**
 * Проблемы с подключением к устройству Apple
 * Удалите iTunes/Apple Devices (Устройства Apple) и AppleMobileDeviceSupport64, затем удалите нижеуказанные папки и переустановите iTunes/Apple Devices (Устройства Apple) или AppleMobileDeviceSupport64
 ```
@@ -483,16 +491,16 @@ C:\Users\%username%\AppData\Roaming\Apple Computer\
 ```
 * Подключите устройство и нажмите `Доверять` при запросе `Доверять этому компьютеру?`
 
-**19. WARNING: could not locate Payload/App.app/SC_Info/App.sinf in archive:**
+**20. WARNING: could not locate Payload/App.app/SC_Info/App.sinf in archive:**
 * В устанавливаемом .ipa файле не найдена подпись приложения
 
-**20. ERROR: Install failed. Got error "APIInternalError" with code 0x00000000: Error Domain=IXErrorDomain Code=46:**
+**21. ERROR: Install failed. Got error "APIInternalError" with code 0x00000000: Error Domain=IXErrorDomain Code=46:**
 * Удалите приложение с устройства, перезагрузите устройство и попробуйте установить приложение еще раз
 
-**21. ERROR: Install failed. Got error "PackageExtractionFailed" with code 0x00000000: Could not extract archive:**
+**22. ERROR: Install failed. Got error "PackageExtractionFailed" with code 0x00000000: Could not extract archive:**
 * На устройстве не хватает памяти для установки приложения
 
-**22. После установки приложение сразу сворачивается при запуске:**
+**23. После установки приложение сразу сворачивается при запуске:**
 * Войдите в App Store под аккаунтом, с которого приложение было загружено, и установите любое бесплатное приложение
 * После этого запустите проблемное приложение снова
 
