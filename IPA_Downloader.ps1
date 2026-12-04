@@ -34,12 +34,6 @@ if ($PSVersionTable.PSEdition -eq 'Core') {
 	$IsWin = $true
 }
 
-# Проверка поддерживаемой операционной системы:
-if (-not ($IsWin -or $IsMac -or $IsLin)) {
-	Write-Host "Unsupported operating system." -ForegroundColor DarkRed
-	exit
-}
-
 # Определение папок MainApp, Files и файла настроек:
 $MainAppFolderPath = Join-Path -Path $PSScriptRoot -ChildPath "MainApp"
 $FilesFolderPath = Join-Path -Path $PSScriptRoot -ChildPath "Files"
