@@ -2,7 +2,7 @@
 Set-Location -LiteralPath $PSScriptRoot
 
 # Версия скрипта:
-$ScriptVersion = "4.6.3b"
+$ScriptVersion = "4.6.2"
 
 # Переменная состояния keychain-passphrase:
 $script:KeychainEnabled = $false
@@ -287,10 +287,8 @@ $LangStrings = @{
 		"AuthData" = "Данные текущего аккаунта:"
 		"AuthFail" = "Вход в аккаунт Apple не выполнен."
 		"AuthSuccess" = "Вход в аккаунт Apple выполнен."
-		"BatchAccountsAll" = "Все аккаунты"
-		"BatchAccountsTitleDownload" = "Выберите аккаунты для загрузки"
-		"BatchAccountsTitlePurchase" = "Выберите аккаунты для покупки"
-		"BatchHintAccounts" = "Доступен выбор нескольких аккаунтов, например, при вводе: 1 2 и/или 3-5."
+		"BatchAllAccountsTitleDownload" = "Осуществить загрузку на всех аккаунтах, с которыми произведен вход?"
+		"BatchAllAccountsTitlePurchase" = "Осуществить покупку на всех аккаунтах, с которыми произведен вход?"
 		"BatchHintDownload" = "Доступна загрузка нескольких приложений, например, при вводе: 1 2 и/или 3-5."
 		"BatchHintInstallApps" = "Доступна установка нескольких приложений, например, при вводе: 1 2 и/или 3-5."
 		"BatchHintInstallDevices" = "Доступна установка на несколько устройств, например, при вводе: 1 2 и/или 3-5."
@@ -414,10 +412,8 @@ $LangStrings = @{
 		"AuthData" = "Account details:"
 		"AuthFail" = "Not authenticated with Apple account."
 		"AuthSuccess" = "Apple account login successful."
-		"BatchAccountsAll" = "All accounts"
-		"BatchAccountsTitleDownload" = "Select accounts for download"
-		"BatchAccountsTitlePurchase" = "Select accounts for purchase"
-		"BatchHintAccounts" = "Selecting multiple accounts is available, for example, by entering: 1 2 and/or 3-5."
+		"BatchAllAccountsTitleDownload" = "Download on all accounts that are signed in?"
+		"BatchAllAccountsTitlePurchase" = "Make the purchase on all accounts that are signed in?"
 		"BatchHintDownload" = "Downloading multiple apps is available, for example, by entering: 1 2 and/or 3-5."
 		"BatchHintInstallApps" = "Installing multiple apps is available, for example, by entering: 1 2 and/or 3-5."
 		"BatchHintInstallDevices" = "Installing on multiple devices is available, for example, by entering: 1 2 and/or 3-5."
@@ -2036,8 +2032,7 @@ function Read-NumberSelection {
 	param (
 		[string]$PromptKey,
 		[int]$MaxCount,
-		[string]$HintKey,
-		[string[]]$Items = @()
+		[string]$HintKey
 	)
 	
 	while ($true) {
@@ -2047,12 +2042,7 @@ function Read-NumberSelection {
 			Separator
 		}
 		
-		# Формирование запроса со списком пунктов или с диапазоном номеров:
-		if ($Items.Count -gt 0) {
-			$SelectionPrompt = Format-MenuText -Title "$(Get-Lang $PromptKey) $(Get-Lang 'CancelStep')" -Items $Items
-		} else {
-			$SelectionPrompt = "$(Get-Lang $PromptKey) ($(Get-SelectionRange -MaxCount $MaxCount)) $(Get-Lang 'CancelStep')`n"
-		}
+		$SelectionPrompt = "$(Get-Lang $PromptKey) ($(Get-SelectionRange -MaxCount $MaxCount)) $(Get-Lang 'CancelStep')`n"
 		$Selection = Read-InputLine -Prompt $SelectionPrompt
 		
 		# Отмена выбора при закрытом потоке ввода:
@@ -2435,28 +2425,17 @@ function Invoke-AccountsBatch {
 	$SavedAccounts = @(Get-SavedAppleAccounts)
 	$AccountsToProcess = @($OriginalAccount)
 	
-	# Запрос аккаунтов для выполнения действия:
+	# Запрос выполнения действия на всех аккаунтах:
 	if ($script:BatchAllAccountsEnabled -and $SavedAccounts.Count -gt 0) {
-		# Список аккаунтов с текущим аккаунтом в начале:
-		$AllAccounts = @($OriginalAccount) + @($SavedAccounts | Where-Object { $_ -ne $OriginalAccount })
-		
-		# Пункты запроса с вариантом всех аккаунтов и отдельными аккаунтами:
-		$AccountItems = @("1. $(Get-Lang 'BatchAccountsAll')")
-		for ($i = 0; $i -lt $AllAccounts.Count; $i++) {
-			$AccountItems += "$($i + 2). $(Get-AppleAccountTitle -Account $AllAccounts[$i] -WithStorefront)"
-		}
-		
 		Separator
 		# Заголовок запроса:
-		$AccountsTitleKey = if ($Action -eq "Purchase") { "BatchAccountsTitlePurchase" } else { "BatchAccountsTitleDownload" }
-		$AccountIndices = Read-NumberSelection -PromptKey $AccountsTitleKey -MaxCount $AccountItems.Count -HintKey 'BatchHintAccounts' -Items $AccountItems
-		if ($null -eq $AccountIndices) { return }
+		$AccountsTitleKey = if ($Action -eq "Purchase") { "BatchAllAccountsTitlePurchase" } else { "BatchAllAccountsTitleDownload" }
+		$AccountsMenu = Format-MenuText -Title "$(Get-Lang $AccountsTitleKey) $(Get-Lang 'CancelStep')" -Items @((Get-Lang 'Menu1Yes'), (Get-Lang 'Menu2No'))
+		$AccountsChoice = Read-MenuChoice -MenuText $AccountsMenu -OptionsCount 2 -AllowCancel
+		if ($AccountsChoice -eq '0') { return }
 		
-		# Выбор всех аккаунтов или отдельных аккаунтов:
-		if (@($AccountIndices) -contains 1) {
-			$AccountsToProcess = $AllAccounts
-		} else {
-			$AccountsToProcess = @($AccountIndices | Sort-Object | ForEach-Object { $AllAccounts[$_ - 2] })
+		if ($AccountsChoice -eq '1') {
+			$AccountsToProcess += $SavedAccounts
 		}
 	}
 	
@@ -3631,19 +3610,8 @@ function Check-Update {
 		$LatestVersion = [regex]::Match($LatestRelease.tag_name, '\d+(\.\d+)+').Value
 		$CurrentVersion = [regex]::Match($ScriptVersion, '\d+(\.\d+)+').Value
 		
-		# Определение бета-версий по букве b в конце версии:
-		$IsBetaVersion = $ScriptVersion -match 'b$'
-		$IsLatestBeta = "$($LatestRelease.tag_name)" -match 'b$'
-		
-		# Проверка наличия обновления или выхода релиза для бета-версии:
-		$UpdateAvailable = $false
-		if ($LatestVersion -and $CurrentVersion) {
-			$LatestVersionObject = [version]$LatestVersion
-			$CurrentVersionObject = [version]$CurrentVersion
-			$UpdateAvailable = ($LatestVersionObject -gt $CurrentVersionObject) -or ($IsBetaVersion -and -not $IsLatestBeta -and $LatestVersionObject -eq $CurrentVersionObject)
-		}
-		
-		if ($UpdateAvailable) {
+		# Проверка наличия обновления:
+		if ($LatestVersion -and $CurrentVersion -and ([version]$LatestVersion -gt [version]$CurrentVersion)) {
 			Separator
 			$UpdateMenuText = Format-MenuText -Title ((Get-Lang 'UpdateAvailableTitle') -f $LatestRelease.tag_name) -Items @((Get-Lang 'Menu1Yes'), (Get-Lang 'Menu2No'))
 			$Choice = Read-MenuChoice -MenuText $UpdateMenuText -OptionsCount 2
