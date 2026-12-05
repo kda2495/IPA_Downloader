@@ -434,7 +434,7 @@ A script for downloading apps previously purchased in the App Store, including d
 * Failed to connect to SAP, check your internet connection
 
 **7. Login error: HTTP request failed: SSL connect error:**
-* A proxy server may be installed
+* A proxy server may be used
 * Enter the following in the Windows Command Prompt, run as administrator:
 `netsh winhttp show proxy`
 * The command will display the list of proxy servers in use

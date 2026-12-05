@@ -3651,7 +3651,14 @@ function Show-ModeBanner {
 		Write-Host "IPA_Downloader $ScriptVersion ($ipatoolFileName)"
 	}
 	
+	# Вывод сообщения с информацией о системе и используемой версии PowerShell:
 	Show-SystemInfo
+	
+	# Вывод сообщения об используемом прокси-сервере:
+	if ($script:SystemProxyUrl) {
+		Separator
+		Write-Host "$(Get-Lang "ProxyUsed") $($script:SystemProxyUrl)"
+	}
 	
 	# Вывод сообщения о включенном режиме разработчика:
 	if ($script:IsDebugEnabled) {
