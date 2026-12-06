@@ -2443,7 +2443,9 @@ function Invoke-AccountsBatch {
 		# Пункты запроса с вариантом всех аккаунтов и отдельными аккаунтами:
 		$AccountItems = @("1. $(Get-Lang 'BatchAccountsAll')")
 		for ($i = 0; $i -lt $AllAccounts.Count; $i++) {
-			$AccountItems += "$($i + 2). $(Get-AppleAccountTitle -Account $AllAccounts[$i] -WithStorefront)"
+			# Метка текущего аккаунта:
+			$CurrentMark = if ($i -eq 0) { " $(Get-Lang 'AccountCurrent')" } else { "" }
+			$AccountItems += "$($i + 2). $(Get-AppleAccountTitle -Account $AllAccounts[$i] -WithStorefront)$CurrentMark"
 		}
 		
 		Separator
