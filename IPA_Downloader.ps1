@@ -13,6 +13,15 @@ $script:BatchAllAccountsEnabled = $true
 # Переменная состояния проверки обновлений при запуске:
 $script:UpdateCheckEnabled = $true
 
+# Переменная состояния добавления ID приложения в финальное имя файла:
+$script:FinalAppNameID = $false
+
+# Переменная состояния добавления минимальной версии iOS в финальное имя файла:
+$script:FinalAppNameMinIOS = $true
+
+# Переменная состояния добавления аккаунта в финальное имя файла:
+$script:FinalAppNameAccount = $true
+
 # Максимальное число одновременно запускаемых процессов ipatool при запросе метаданных версий:
 $script:IpatoolMaxParallel = 4
 
@@ -40,7 +49,7 @@ $FilesFolderPath = Join-Path -Path $PSScriptRoot -ChildPath "Files"
 $SettingsFilePath = Join-Path -Path $FilesFolderPath -ChildPath "Settings.txt"
 
 # Список настроек, которые сохраняются и используются в скрипте:
-$script:SettingsKeys = @('Language', 'Mode', 'DebugEnabled', 'KeychainEnabled', 'BatchAllAccountsEnabled', 'UpdateCheckEnabled', 'IpatoolMaxParallel')
+$script:SettingsKeys = @('Language', 'Mode', 'DebugEnabled', 'KeychainEnabled', 'BatchAllAccountsEnabled', 'UpdateCheckEnabled', 'IpatoolMaxParallel', 'FinalAppNameID', 'FinalAppNameMinIOS', 'FinalAppNameAccount')
 
 # Функция чтения настроек из Files/Settings.txt:
 function Get-Settings {
@@ -116,6 +125,9 @@ $script:IsDebugEnabled = $SavedSettings['DebugEnabled'] -eq 'True'
 $script:KeychainEnabled = if ($SavedSettings['KeychainEnabled'] -in @('True', 'False')) { $SavedSettings['KeychainEnabled'] -eq 'True' } else { $script:KeychainEnabled }
 $script:BatchAllAccountsEnabled = if ($SavedSettings['BatchAllAccountsEnabled'] -in @('True', 'False')) { $SavedSettings['BatchAllAccountsEnabled'] -eq 'True' } else { $script:BatchAllAccountsEnabled }
 $script:UpdateCheckEnabled = if ($SavedSettings['UpdateCheckEnabled'] -in @('True', 'False')) { $SavedSettings['UpdateCheckEnabled'] -eq 'True' } else { $script:UpdateCheckEnabled }
+$script:FinalAppNameID = if ($SavedSettings['FinalAppNameID'] -in @('True', 'False')) { $SavedSettings['FinalAppNameID'] -eq 'True' } else { $script:FinalAppNameID }
+$script:FinalAppNameMinIOS = if ($SavedSettings['FinalAppNameMinIOS'] -in @('True', 'False')) { $SavedSettings['FinalAppNameMinIOS'] -eq 'True' } else { $script:FinalAppNameMinIOS }
+$script:FinalAppNameAccount = if ($SavedSettings['FinalAppNameAccount'] -in @('True', 'False')) { $SavedSettings['FinalAppNameAccount'] -eq 'True' } else { $script:FinalAppNameAccount }
 $script:IpatoolMaxParallel = if ($SavedSettings['IpatoolMaxParallel'] -match '^[1-9][0-9]*$') { if ($SavedSettings['IpatoolMaxParallel'].Length -gt 3) { 100 } else { [Math]::Min([int]$SavedSettings['IpatoolMaxParallel'], 100) } } else { $script:IpatoolMaxParallel }
 
 # Замена некорректного значения IpatoolMaxParallel в Files/Settings.txt при запуске:
@@ -1228,6 +1240,29 @@ function Get-IPA-Metadata {
 	return $Metadata
 }
 
+# Функция получения ID приложения из iTunesMetadata.plist в ipa:
+function Get-IPA-ItemID {
+	param ([string]$ipaPath)
+	if (!(Test-Path -LiteralPath $ipaPath)) { return $null }
+	
+	$Zip = $null
+	try {
+		$Zip = [System.IO.Compression.ZipFile]::OpenRead($ipaPath)
+		
+		# Поиск iTunesMetadata.plist в корне архива:
+		$MetadataEntry = $Zip.GetEntry("iTunesMetadata.plist")
+		if ($null -eq $MetadataEntry) { return $null }
+		
+		# Значение itemId из iTunesMetadata.plist:
+		$MetadataBytes = Read-ZipEntryBytes -Entry $MetadataEntry
+		$ItemID = Get-ItunesItemId -Bytes $MetadataBytes
+		if ($ItemID -match '^\d+$') { return [string]$ItemID }
+	} catch { return $null }
+	finally { if ($null -ne $Zip) { $Zip.Dispose() } }
+	
+	return $null
+}
+
 # Функция инициализации и кэширования списка из Files/AppsList.txt:
 function Initialize-Repo-List {
 	if ($null -ne $script:RepoParsedList) { return }
@@ -1955,8 +1990,21 @@ function Move-IPA-Files {
 				# Удаление пробелов вокруг дефиса в названии приложения:
 				$FinalAppName = $FinalAppName -replace '\s*-\s*', '-'
 				
-				# Формирование имени файла с платформой и замена всех пробелов на "_":
-				$NewName = "$($FinalAppName)_$($AppVersion)_$($Meta.Platform)_$($Meta.MinIOS)+_$($script:CurrentAppleAccount).ipa" -replace '\s+', '_'
+				# Части имени файла с учетом настроек:
+				$NameParts = @($FinalAppName)
+				if ($script:FinalAppNameID) {
+					$ItemID = Get-IPA-ItemID -ipaPath $DestPath
+					if (![string]::IsNullOrWhiteSpace($ItemID)) { $NameParts += "id$ItemID" }
+				}
+				$NameParts += $AppVersion
+				if ($script:FinalAppNameMinIOS) {
+					$NameParts += $Meta.Platform
+					$NameParts += "$($Meta.MinIOS)+"
+				}
+				if ($script:FinalAppNameAccount) { $NameParts += $script:CurrentAppleAccount }
+				
+				# Формирование имени файла и замена всех пробелов на "_":
+				$NewName = "$($NameParts -join '_').ipa" -replace '\s+', '_'
 				$TargetFile = Join-Path -Path $AppsFolderPath -ChildPath $NewName
 				
 				if (Test-Path -LiteralPath $TargetFile) {
@@ -3762,6 +3810,9 @@ function Invoke-SetupWizard {
 	Set-Setting -Key "BatchAllAccountsEnabled" -Value $script:BatchAllAccountsEnabled
 	Set-Setting -Key "UpdateCheckEnabled" -Value $script:UpdateCheckEnabled
 	Set-Setting -Key "IpatoolMaxParallel" -Value $script:IpatoolMaxParallel
+	Set-Setting -Key "FinalAppNameID" -Value $script:FinalAppNameID
+	Set-Setting -Key "FinalAppNameMinIOS" -Value $script:FinalAppNameMinIOS
+	Set-Setting -Key "FinalAppNameAccount" -Value $script:FinalAppNameAccount
 }
 
 # Функция отображения текущей операционной системы и версии PowerShell:
@@ -4253,6 +4304,9 @@ function Invoke-DownloaderMode {
 	Set-Setting -Key "BatchAllAccountsEnabled" -Value $script:BatchAllAccountsEnabled
 	Set-Setting -Key "UpdateCheckEnabled" -Value $script:UpdateCheckEnabled
 	Set-Setting -Key "IpatoolMaxParallel" -Value $script:IpatoolMaxParallel
+	Set-Setting -Key "FinalAppNameID" -Value $script:FinalAppNameID
+	Set-Setting -Key "FinalAppNameMinIOS" -Value $script:FinalAppNameMinIOS
+	Set-Setting -Key "FinalAppNameAccount" -Value $script:FinalAppNameAccount
 	
 	# Основной цикл:
 	Invoke-DownloaderMenu
