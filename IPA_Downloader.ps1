@@ -2,7 +2,7 @@
 Set-Location -LiteralPath $PSScriptRoot
 
 # Версия скрипта:
-$ScriptVersion = "4.6.3"
+$ScriptVersion = "4.6.4"
 
 # Переменная состояния keychain-passphrase:
 $script:KeychainEnabled = $false
@@ -163,9 +163,10 @@ $PurchasedAppsListFilePath = Join-Path -Path $FilesFolderPath -ChildPath "Purcha
 $AppsFolderPath = Join-Path -Path $PSScriptRoot -ChildPath "Apps"
 $ipatoolHomePath = Join-Path -Path $HOME -ChildPath ".ipatool"
 $LoginFilePath = Join-Path -Path $ipatoolHomePath -ChildPath "login"
-$AuthFileNames = @("account", "adi-state", "cookies", "login")
+$AuthFileNames = @("account", "cookies", "login")
 $AccountNameFileName = "name"
 $AccountStorefrontFileName = "storefront"
+$AdiStateFileName = "adi-state"
 $TempFolderPath = $AppsFolderPath
 $TempipaFilePath = Join-Path -Path $TempFolderPath -ChildPath "Temp.ipa"
 $AppsListPath = Join-Path -Path $FilesFolderPath -ChildPath "AppsList.txt"
@@ -811,6 +812,14 @@ function Get-SavedAppleAccounts {
 	if (!(Test-Path -LiteralPath $ipatoolHomePath)) { return @() }
 	
 	return @(Get-ChildItem -LiteralPath $ipatoolHomePath -Directory -ErrorAction SilentlyContinue | Sort-Object Name | ForEach-Object { $_.Name })
+}
+
+# Функция удаления файла adi-state из папок сохраненных аккаунтов:
+function Remove-SavedAccountsAdiState {
+	foreach ($Account in @(Get-SavedAppleAccounts)) {
+		$AdiStatePath = Join-Path -Path (Join-Path -Path $ipatoolHomePath -ChildPath $Account) -ChildPath $AdiStateFileName
+		Remove-Item -LiteralPath $AdiStatePath -Force -ErrorAction SilentlyContinue
+	}
 }
 
 # Функция чтения значения из файла в папке сохраненного аккаунта:
@@ -4287,6 +4296,9 @@ function Invoke-DownloaderMenu {
 function Invoke-DownloaderMode {
 	# Инициализация keychain-passphrase:
 	Initialize-KeychainPassphrase
+	
+	# Удаление файла adi-state из папок сохраненных аккаунтов:
+	Remove-SavedAccountsAdiState
 	
 	# Проверка авторизации:
 	Confirm-AppleAuthAtStartup
