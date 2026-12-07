@@ -2,7 +2,7 @@
 Set-Location -LiteralPath $PSScriptRoot
 
 # Версия скрипта:
-$ScriptVersion = "4.6.4"
+$ScriptVersion = "4.6.5b"
 
 # Переменная состояния keychain-passphrase:
 $script:KeychainEnabled = $false
@@ -26,7 +26,7 @@ $script:FinalAppNameAccount = $true
 $script:IpatoolMaxParallel = 4
 
 # Виды покупок, исключаемые из списка приложений из истории покупок аккаунта Apple:
-$script:AccountExcludedKinds = @("TopUp", "Subscription", "In-App Purchase", "Ringtone", "Book", "Playlist", "Song", "Movie", "Movie (HD)")
+$script:AccountExcludedKinds = @("TopUp", "Subscription", "In-App Purchase", "Ringtone", "Book", "Playlist", "Song", "Video", "Movie", "Movie (HD)")
 
 # Определение операционной системы:
 $IsWin = $false
