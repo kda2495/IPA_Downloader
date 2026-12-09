@@ -707,7 +707,9 @@ function Get-Current-AppleAccount {
 	
 	# Получение имени владельца и storefront аккаунта:
 	$script:CurrentAppleAccountName = if ($CleanAuthInfo -match '(?m)email=\S+\s+name=(.*?)(?=\s+\w+=|\s*$)') { $Matches[1].Trim() } else { "" }
-	$script:CurrentAppleAccountStorefront = if ($CleanAuthInfo -match '(?m)email=.*?\bstorefront=(\S*)') { $Matches[1] } else { "" }
+	
+	# Поиск storefront в строке с email и во всех остальных данных аккаунта:
+	$script:CurrentAppleAccountStorefront = if ($CleanAuthInfo -match '(?m)email=.*?\bstorefront="?([^\s"]+)') { $Matches[1] } elseif ($CleanAuthInfo -match '\bstorefront="?([^\s"]+)') { $Matches[1] } else { "" }
 	
 	# Получение адреса аккаунта:
 	$script:CurrentAppleAccount = if ($CleanAuthInfo -match 'email=(\S+)') { $Matches[1] } else { "UnknownAccount" }
@@ -924,9 +926,17 @@ function Switch-AppleAccount {
 		Save-ActiveAccountFiles -Account $script:CurrentAppleAccount
 	}
 	
+	# Чтение сохраненных имени владельца и storefront до удаления папки аккаунта:
+	$SavedName = Read-SavedAccountValue -Account $Account -FileName $AccountNameFileName
+	$SavedStorefront = Read-SavedAccountValue -Account $Account -FileName $AccountStorefrontFileName
+	
 	# Возврат файлов выбранного аккаунта:
 	Restore-SavedAccountFiles -Account $Account
 	Get-Current-AppleAccount
+	
+	# Возврат сохраненных значений при их отсутствии в данных аккаунта:
+	if ([string]::IsNullOrWhiteSpace($script:CurrentAppleAccountName)) { $script:CurrentAppleAccountName = $SavedName }
+	if ([string]::IsNullOrWhiteSpace($script:CurrentAppleAccountStorefront)) { $script:CurrentAppleAccountStorefront = $SavedStorefront }
 }
 
 # Функция выбора сохраненного аккаунта Apple для перехода:
