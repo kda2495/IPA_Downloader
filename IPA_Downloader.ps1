@@ -2607,6 +2607,11 @@ function Read-InputLine {
 	Write-Host $Prompt -NoNewline
 	Write-Host ": " -NoNewline
 	
+	# Возврат цифровой клавиатуры терминала в обычный режим на macOS:
+	if ($IsMac -and -not [Console]::IsOutputRedirected) {
+		[Console]::Write("`e>")
+	}
+	
 	# Чтение строки ввода:
 	$InputLine = [Console]::ReadLine()
 	
