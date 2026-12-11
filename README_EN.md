@@ -362,8 +362,7 @@ A script for downloading apps previously purchased in the App Store, including d
 * Press Enter
 * Wait for the apps to be installed on the new iPhone
 
-### 2. Can I install my apps on another person’s device?
-* Yes, you can!
+### 2. How do I install my apps on another person’s device?
 * Sign in to the script with the Apple account that previously purchased the required apps
 * Use command 2 (Search for apps by name, ID or link with ID and download the latest version) or 5 (5. Select a prepared app list and download the latest version)
 * Download the required apps
