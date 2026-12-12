@@ -91,6 +91,32 @@ function Set-Setting {
 	Set-Content -LiteralPath $SettingsFilePath -Value $Lines -Force
 }
 
+# Функция сохранения нескольких настроек в Files/Settings.txt за одну запись:
+function Set-Settings {
+	param ([System.Collections.IDictionary]$Values)
+	
+	$Settings = Get-Settings
+	$IsChanged = $false
+	
+	foreach ($Key in $Values.Keys) {
+		# Сохранение используемых настроек:
+		if ($script:SettingsKeys -notcontains $Key) { continue }
+		
+		# Пропуск записи при неизменном значении:
+		$Value = [string]$Values[$Key]
+		if ($Settings[$Key] -ceq $Value) { continue }
+		
+		$Settings[$Key] = $Value
+		$IsChanged = $true
+	}
+	
+	if (-not $IsChanged) { return }
+	
+	$Lines = foreach ($K in $Settings.Keys) { "$K=$($Settings[$K])" }
+	
+	Set-Content -LiteralPath $SettingsFilePath -Value $Lines -Force
+}
+
 # Функция удаления некорректных данных из Files/Settings.txt:
 function Remove-UnusedSettings {
 	if (!(Test-Path -LiteralPath $SettingsFilePath)) { return }
@@ -134,6 +160,41 @@ $script:IpatoolMaxParallel = if ($SavedSettings['IpatoolMaxParallel'] -match '^[
 if ($SavedSettings.Contains('IpatoolMaxParallel')) {
 	Set-Setting -Key "IpatoolMaxParallel" -Value $script:IpatoolMaxParallel
 }
+
+# Включение TLS 1.2 для совместимости со старыми версиями операционных систем:
+[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+
+# Функция запуска параллельных запросов к репозиторию:
+function Start-StartupRequests {
+	$script:StartupRequests = [PSCustomObject]@{
+		Client = $null
+		AppsList = $null
+		Warning = $null
+		Release = $null
+	}
+	
+	try {
+		Add-Type -AssemblyName System.Net.Http
+		
+		$Client = New-Object System.Net.Http.HttpClient
+		$Client.Timeout = [TimeSpan]::FromSeconds(5)
+		
+		# User-Agent:
+		$Client.DefaultRequestHeaders.UserAgent.ParseAdd("IPA_Downloader/$ScriptVersion")
+		
+		# Параллельные запросы:
+		$script:StartupRequests.Client = $Client
+		$script:StartupRequests.AppsList = $Client.GetByteArrayAsync("https://raw.githubusercontent.com/kda2495/IPA_Downloader/refs/heads/main/Files/AppsList.txt")
+		$script:StartupRequests.Warning = $Client.GetByteArrayAsync("https://raw.githubusercontent.com/kda2495/IPA_Downloader/refs/heads/main/Files/Warning.txt")
+		# Запрос информации о последнем релизе при включенной проверке обновлений:
+		if ($script:UpdateCheckEnabled) {
+			$script:StartupRequests.Release = $Client.GetByteArrayAsync("https://api.github.com/repos/kda2495/IPA_Downloader/releases/latest")
+		}
+	} catch { }
+}
+
+# Запуск параллельных запросов к репозиторию сразу после чтения настроек:
+Start-StartupRequests
 
 # Определение архитектуры macOS и Linux:
 if (-not $IsWin) {
@@ -264,9 +325,6 @@ $script:IPAMetadataCache = @{}
 
 # Определение переменной для хранения выбранных версий приложений при загрузке на нескольких аккаунтах:
 $script:VersionSelections = @{}
-
-# Определение переменной для параллельных запросов к репозиторию при запуске:
-$script:StartupRequests = $null
 
 # Определение переменной для прокси-сервера:
 $script:SystemProxyUrl = $null
@@ -1728,7 +1786,7 @@ function Get-StartupResponse {
 	
 	try {
 		# Ожидание завершения запроса:
-		if ($Task.Wait(11000)) { return ,$Task.Result }
+		if ($Task.Wait(6000)) { return ,$Task.Result }
 	} catch {
 		# Вывод причины ошибки в режиме разработчика:
 		if ($script:IsDebugEnabled) {
@@ -1737,35 +1795,6 @@ function Get-StartupResponse {
 	}
 	
 	return $null
-}
-
-# Функция запуска параллельных запросов к репозиторию:
-function Start-StartupRequests {
-	$script:StartupRequests = [PSCustomObject]@{
-		Client = $null
-		AppsList = $null
-		Warning = $null
-		Release = $null
-	}
-	
-	try {
-		Add-Type -AssemblyName System.Net.Http
-		
-		$Client = New-Object System.Net.Http.HttpClient
-		$Client.Timeout = [TimeSpan]::FromSeconds(10)
-		
-		# User-Agent:
-		$Client.DefaultRequestHeaders.UserAgent.ParseAdd("IPA_Downloader/$ScriptVersion")
-		
-		# Параллельные запросы:
-		$script:StartupRequests.Client = $Client
-		$script:StartupRequests.AppsList = $Client.GetByteArrayAsync("https://raw.githubusercontent.com/kda2495/IPA_Downloader/refs/heads/main/Files/AppsList.txt")
-		$script:StartupRequests.Warning = $Client.GetByteArrayAsync("https://raw.githubusercontent.com/kda2495/IPA_Downloader/refs/heads/main/Files/Warning.txt")
-		# Запрос информации о последнем релизе при включенной проверке обновлений:
-		if ($script:UpdateCheckEnabled) {
-			$script:StartupRequests.Release = $Client.GetByteArrayAsync("https://api.github.com/repos/kda2495/IPA_Downloader/releases/latest")
-		}
-	} catch { }
 }
 
 # Функция предварительной загрузки файлов Files/AppsList.txt и Files/Warning.txt:
@@ -1819,9 +1848,6 @@ function Initialize-RemoteFiles {
 		$script:StartupRequests.Client.Dispose()
 		$script:StartupRequests.Client = $null
 	}
-	
-	# Чтение списка из Files/AppsList.txt и сохранение в памяти:
-	Initialize-Repo-List
 	
 	# Чтение предупреждения из Files/Warning.txt и сохранение в памяти:
 	$script:WarningText = $null
@@ -3829,14 +3855,16 @@ function Invoke-SetupWizard {
 	$script:WorkMode = "Downloader"
 	
 	# Сохранение глобальных переменных:
-	Set-Setting -Key "Mode" -Value $script:WorkMode
-	Set-Setting -Key "KeychainEnabled" -Value $script:KeychainEnabled
-	Set-Setting -Key "BatchAllAccountsEnabled" -Value $script:BatchAllAccountsEnabled
-	Set-Setting -Key "UpdateCheckEnabled" -Value $script:UpdateCheckEnabled
-	Set-Setting -Key "IpatoolMaxParallel" -Value $script:IpatoolMaxParallel
-	Set-Setting -Key "FinalAppNameID" -Value $script:FinalAppNameID
-	Set-Setting -Key "FinalAppNameMinIOS" -Value $script:FinalAppNameMinIOS
-	Set-Setting -Key "FinalAppNameAccount" -Value $script:FinalAppNameAccount
+	Set-Settings -Values ([ordered]@{
+		"Mode" = $script:WorkMode
+		"KeychainEnabled" = $script:KeychainEnabled
+		"BatchAllAccountsEnabled" = $script:BatchAllAccountsEnabled
+		"UpdateCheckEnabled" = $script:UpdateCheckEnabled
+		"IpatoolMaxParallel" = $script:IpatoolMaxParallel
+		"FinalAppNameID" = $script:FinalAppNameID
+		"FinalAppNameMinIOS" = $script:FinalAppNameMinIOS
+		"FinalAppNameAccount" = $script:FinalAppNameAccount
+	})
 }
 
 # Функция отображения текущей операционной системы и версии PowerShell:
@@ -3858,9 +3886,6 @@ foreach ($Dir in @($AppsFolderPath, $FilesFolderPath, $MainAppFolderPath)) {
 
 # Создание пустого файла Files/AppsListCustom.txt:
 Initialize-Custom-List-File
-
-# Включение TLS 1.2 для совместимости со старыми версиями операционных систем:
-[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
 # Удаление временных файлов при запуске:
 Get-ChildItem -LiteralPath $PSScriptRoot -Filter "*.ipa.*" -File -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
@@ -4325,15 +4350,17 @@ function Invoke-DownloaderMode {
 	if ($script:WorkMode -eq "Installer") { return }
 	
 	# Сохранение настроек режима IPA_Downloader после успешной авторизации с аккаунтом Apple:
-	Set-Setting -Key "Language" -Value $script:CurrentLang
-	Set-Setting -Key "Mode" -Value "Downloader"
-	Set-Setting -Key "KeychainEnabled" -Value $script:KeychainEnabled
-	Set-Setting -Key "BatchAllAccountsEnabled" -Value $script:BatchAllAccountsEnabled
-	Set-Setting -Key "UpdateCheckEnabled" -Value $script:UpdateCheckEnabled
-	Set-Setting -Key "IpatoolMaxParallel" -Value $script:IpatoolMaxParallel
-	Set-Setting -Key "FinalAppNameID" -Value $script:FinalAppNameID
-	Set-Setting -Key "FinalAppNameMinIOS" -Value $script:FinalAppNameMinIOS
-	Set-Setting -Key "FinalAppNameAccount" -Value $script:FinalAppNameAccount
+	Set-Settings -Values ([ordered]@{
+		"Language" = $script:CurrentLang
+		"Mode" = "Downloader"
+		"KeychainEnabled" = $script:KeychainEnabled
+		"BatchAllAccountsEnabled" = $script:BatchAllAccountsEnabled
+		"UpdateCheckEnabled" = $script:UpdateCheckEnabled
+		"IpatoolMaxParallel" = $script:IpatoolMaxParallel
+		"FinalAppNameID" = $script:FinalAppNameID
+		"FinalAppNameMinIOS" = $script:FinalAppNameMinIOS
+		"FinalAppNameAccount" = $script:FinalAppNameAccount
+	})
 	
 	# Основной цикл:
 	Invoke-DownloaderMenu
@@ -4344,8 +4371,7 @@ $script:UpdateChecked = $false
 $script:RemoteFilesInitialized = $false
 $script:DependenciesChecked = $false
 
-# Запуск параллельных запросов к репозиторию и определение прокси-сервера:
-Start-StartupRequests
+# Определение прокси-сервера:
 $script:SystemProxyUrl = Get-SystemProxyUrl
 
 while ($true) {
