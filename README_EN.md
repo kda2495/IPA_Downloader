@@ -205,7 +205,7 @@ A script for downloading apps previously purchased in the App Store, including d
 * Enter the required command
 * Press Enter
 
-## Script commands description:
+## Script commands and settings description:
 ### IPA_Downloader (downloading and installing apps):
 #### 1. Search for apps by name, ID or link with ID and purchase (without downloading):
 * Enter the app name, IDs or link with IDs to search
@@ -341,6 +341,22 @@ A script for downloading apps previously purchased in the App Store, including d
 * The script will switch the mode to IPA_Downloader
 #### 6. Change Language (Сменить язык):
 * The script will change its interface language
+
+### Description of script settings in the Files/Settings.txt file:
+#### KeychainEnabled=False
+* Enables/disables the keychain-passphrase for extra protection of account data (default: False)
+#### BatchAllAccountsEnabled=True
+* Enables/disables the prompt for batch purchase/download across all accounts (default: True)
+#### UpdateCheckEnabled=True
+* Enables/disables checking for script updates on startup (default: True)
+#### IpatoolMaxParallel=4
+* Number of concurrent requests when fetching versions in the download commands with version selection (default: 4, up to 100 supported)
+#### FinalAppNameID=False
+* Enables/disables appending the app ID to the final ipa file name after downloading (default: False)
+#### FinalAppNameMinIOS=True
+* Enables/disables appending the minimum iOS version required to install the app to the final ipa file name after downloading (default: True)
+#### FinalAppNameAccount=True
+* Enables/disables appending the details of the account used to download the app to the final ipa file name after downloading (default: True)
 
 ## Frequently Asked Questions:
 ### 1. How do I transfer apps from an old iPhone to a new one?
