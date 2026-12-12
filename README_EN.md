@@ -9,18 +9,18 @@
 A script for downloading apps previously purchased in the App Store, including deleted ones (powered by [ipatool-cpp](https://github.com/Sorvigolova/ipatool)).
 
 ## Information about the script:
-### Important:
+### <ins>Important:</ins>
 * ipatool is an unofficial tool; therefore, using the script is only at your own risk
 * To avoid having your Apple Account locked, make sure you enter password and/or six-digit two-factor authentication (2FA) code correctly
 * If your Apple account is locked, you can unlock it via your device or on the [icloud.com](https://icloud.com) website
-### General requirements for use:
+### <ins>General requirements for use:</ins>
 * Windows 7-11 (x64)
 * macOS starting from 10.15 Catalina (both Apple Silicon and Intel are supported)
 * Linux (x64: Arch Linux, Ubuntu, Debian, Fedora, etc.; glibc 2.34 required)
 * PowerShell installed (included with Windows; must be installed separately on macOS and Linux)
 * Stable internet connection
 * An Apple account with previously downloaded apps
-### Script Features:
+### <ins>Script Features:</ins>
 #### IPA_Downloader (downloading and installing apps):
 * Search for apps by name, ID or link with ID and purchase (without downloading)
 * Search for apps by name, ID or link with ID and download the latest version
@@ -58,7 +58,7 @@ A script for downloading apps previously purchased in the App Store, including d
 * The IPA_Installer mode (installing apps only) works without authorization
 
 ## Using on Windows:
-### Windows requirements:
+### <ins>Windows requirements:</ins>
 * To install downloaded apps via the script, the `AppleMobileDeviceSupport64` driver is required (included in iTunes and Apple Devices):
 - [Download iTunes from the Apple website](https://www.apple.com/itunes/download/win64)
 - [Download iTunes from the Microsoft Store](https://apps.microsoft.com/detail/9pb2mz1zmb1s)
@@ -66,7 +66,7 @@ A script for downloading apps previously purchased in the App Store, including d
 * Instead of a full iTunes installation, you can selectively install `AppleMobileDeviceSupport64.msi` by extracting the iTunes installer with any archiver (for example: [7-Zip](https://www.7-zip.org))
 * The script works without this driver, but it is required to install downloaded apps on the device
 
-### Requirements for Windows 7 and 8.1:
+### <ins>Requirements for Windows 7 and 8.1:</ins>
 #### 1. Update system certificates via UpdRootsCert:
 * Download UpdRootsCert.exe file via the link:
 - [Download UpdRootsCert.exe](https://disk.yandex.ru/d/SdHMgwJ55MTQRg)
@@ -93,7 +93,7 @@ A script for downloading apps previously purchased in the App Store, including d
 * Install the KB2999226 update following the installation wizard instructions
 #### 5. Restart PC/Notebook
 
-### How to use (Windows):
+### <ins>How to use (Windows):</ins>
 #### 1. Extract the IPA_Downloader.zip archive using any archiver (for example: [7-Zip](https://www.7-zip.org))
 #### 2. Double-click the Start_IPA_Downloader_Windows.bat file
 #### 3. On the first run, initial configuration is required:
@@ -116,7 +116,7 @@ A script for downloading apps previously purchased in the App Store, including d
 * Press Enter
 
 ## Using on macOS:
-### macOS requirements:
+### <ins>macOS requirements:</ins>
 #### 1. Download PowerShell:
 `powershell-xxx-osx-arm64.pkg` for Apple Silicon or `powershell-xxx-osx-x64.pkg` for Intel:
 - [Download the latest version of PowerShell](https://github.com/PowerShell/PowerShell/releases)
@@ -124,7 +124,7 @@ A script for downloading apps previously purchased in the App Store, including d
 - [Download PowerShell 7.3.12 for macOS 10.15 Catalina](https://github.com/PowerShell/PowerShell/releases/download/v7.3.12/powershell-7.3.12-osx-x64.pkg)
 #### 2. Install PowerShell
 
-### How to use (macOS):
+### <ins>How to use (macOS):</ins>
 #### 1. Extract the IPA_Downloader.zip archive using any archiver (for example: [Keka](https://www.keka.io))
 #### 2. Double-click the Start_IPA_Downloader_macOS.command file
 * The first time you run it, macOS will block Start_IPA_Downloader_macOS.command from opening
@@ -158,7 +158,7 @@ A script for downloading apps previously purchased in the App Store, including d
 * You can use AirDrop to install the app: simply transfer the file to your iPhone, and the app will be installed automatically
 
 ## Using on Linux:
-### Linux requirements:
+### <ins>Linux requirements:</ins>
 #### Install the required packages:
 #### Arch Linux / Manjaro:
 * Install PowerShell from AUR: `yay -S powershell-bin` (or `paru -S powershell-bin`)
@@ -178,7 +178,7 @@ A script for downloading apps previously purchased in the App Store, including d
 * Architecture: x64 (amd64). There is no ready-to-use ARM64 (aarch64) build yet
 * glibc 2.34 or newer — Ubuntu 22.04+, Debian 12+, Fedora 35+, RHEL 9+ (check with `ldd --version`)
 
-### How to use (Linux):
+### <ins>How to use (Linux):</ins>
 #### 1. Extract the IPA_Downloader archive using any archiver
 #### 2. Make the launcher script executable (if needed):
 * Type in Terminal: `chmod +x Start_IPA_Downloader_Linux.sh`
@@ -206,7 +206,7 @@ A script for downloading apps previously purchased in the App Store, including d
 * Press Enter
 
 ## Script commands and settings description:
-### IPA_Downloader (downloading and installing apps):
+### <ins>IPA_Downloader (downloading and installing apps):</ins>
 #### 1. Search for apps by name, ID or link with ID and purchase (without downloading):
 * Enter the app name, IDs or link with IDs to search
 * Press Enter
@@ -320,7 +320,7 @@ A script for downloading apps previously purchased in the App Store, including d
 #### 12. Change Language (Сменить язык):
 * The script will change its interface language
 
-### IPA_Installer (installing apps only):
+### <ins>IPA_Installer (installing apps only):</ins>
 #### 1. Check the minimum iOS version for apps in the Apps folder:
 * Move the .ipa files to the Apps folder
 * The script will check the minimum iOS version required to install the app
@@ -342,7 +342,7 @@ A script for downloading apps previously purchased in the App Store, including d
 #### 6. Change Language (Сменить язык):
 * The script will change its interface language
 
-### Description of script settings in the Files/Settings.txt file:
+### <ins>Description of script settings in the Files/Settings.txt file:</ins>
 #### KeychainEnabled=False
 * Enables/disables the keychain-passphrase for extra protection of account data (default: False)
 #### BatchAllAccountsEnabled=True
@@ -359,7 +359,7 @@ A script for downloading apps previously purchased in the App Store, including d
 * Enables/disables appending the details of the account used to download the app to the final ipa file name after downloading (default: True)
 
 ## Frequently Asked Questions:
-### 1. How do I transfer apps from an old iPhone to a new one?
+### <ins>1. How do I transfer apps from an old iPhone to a new one?</ins>
 * Sign in to the script with the Apple account that previously purchased the required apps
 * Connect the old iPhone via USB and tap `Trust` when the `Trust This Computer?` prompt appears
 * Enter command 5 (Select a prepared app list and download the latest version)
@@ -378,7 +378,7 @@ A script for downloading apps previously purchased in the App Store, including d
 * Press Enter
 * Wait for the apps to be installed on the new iPhone
 
-### 2. How do I install my apps on another person’s device?
+### <ins>2. How do I install my apps on another person’s device?</ins>
 * Sign in to the script with the Apple account that previously purchased the required apps
 * Use command 2 (Search for apps by name, ID or link with ID and download the latest version) or 5 (5. Select a prepared app list and download the latest version)
 * Download the required apps
@@ -393,12 +393,12 @@ A script for downloading apps previously purchased in the App Store, including d
 * When launching an app for the first time, you must enter the password for the Apple account from which the required apps were purchased
 * After that, you will not need to enter the password again
 
-### 3. How to update the script?
+### <ins>3. How to update the script?</ins>
 * Download the new version of the script
 * Unpack the IPA_Downloader.zip archive using any archiver (for example: [7-Zip](https://www.7-zip.org) for Windows or [Keka](https://www.keka.io) on macOS)
 * If necessary, move the Apps and Files folders from the folder containing the old version of the script to the folder containing the new version of the script, overwriting any existing files
 
-### 4. How to find an App ID?
+### <ins>4. How to find an App ID?</ins>
 #### Option 1:
 * Find the app link in the App Store and copy the value after `id` in the URL
 <details>
@@ -417,11 +417,11 @@ A script for downloading apps previously purchased in the App Store, including d
 * Next, enter the app name in the search box on the [appmagic.rocks](https://appmagic.rocks/top-charts/apps) website and go to the app's page
 * On the app page, select the Select App option with the App Store icon and copy the value at the end of the URL
 
-### 5. Where can I track new app releases?
+### <ins>5. Where can I track new app releases?</ins>
 - [The 4PDA thread](https://4pda.to/forum/index.php?showtopic=1046078)
 - [AppBank Website](https://pwa.appbank.pw)
 
-### 6. I have an issue, what should I do?
+### <ins>6. I have an issue, what should I do?</ins>
 #### Possible errors and solutions:
 **1. command not found: pwsh:**
 * PowerShell (pwsh) is not installed
@@ -520,7 +520,7 @@ C:\Users\%username%\AppData\Roaming\Apple Computer\
 * Sign in to the App Store using the account from which the app was downloaded, and install any free app
 * After that, launch the problematic app again
 
-### 7. I have another issue, what should I do?
+### <ins>7. I have another issue, what should I do?</ins>
 #### Please provide the following information:
 * The operating system and version of IPA_Downloader being used
 * Enable developer mode, reproduce the action that leads to the error, and send the result
