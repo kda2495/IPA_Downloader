@@ -6,7 +6,7 @@
 
 # IPA_Downloader
 [![Russian README](https://img.shields.io/badge/README-Russian-blue.svg)](README.md)  
-A script for downloading apps previously purchased in the App Store, including deleted ones (powered by [ipatool-cpp](https://github.com/Sorvigolova/ipatool)).
+A script for downloading apps <b><ins>previously purchased in the App Store</b></ins>, including deleted ones (powered by [ipatool-cpp](https://github.com/Sorvigolova/ipatool)).
 
 ## Information about the script:
 ### <ins>Important:</ins>

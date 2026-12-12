@@ -6,7 +6,7 @@
 
 # IPA_Downloader
 [![English README](https://img.shields.io/badge/README-English-blue.svg)](README_EN.md)  
-Скрипт для загрузки приложений, приобретённых ранее в App Store, включая удалённые (работает на базе [ipatool-cpp](https://github.com/Sorvigolova/ipatool)).
+Скрипт для загрузки приложений, <b><ins>приобретённых ранее в App Store</b></ins>, включая удалённые (работает на базе [ipatool-cpp](https://github.com/Sorvigolova/ipatool)).
 
 ## Информация о скрипте:
 ### <ins>Важно</ins>:
