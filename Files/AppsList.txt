@@ -18,8 +18,12 @@ AmneziaVPN: 1600529900
 AmneziaWG: 6478942365
 AmoCRM: 1128315486
 Andarium: 6827505184
+App Store Connect: 1234793120
 AppBank (MoodPetal): 6760329045
 AppBank (Document List): 6762059195
+Apple Configurator: 1588794674
+Apple Developer: 640199958
+Apple Store: 375380948
 Au.ru (Барахолка 24): 6760170997
 Auto.ru: 507760450
 Avanpost Authenticator: 6758136708
@@ -51,6 +55,7 @@ Fasten: 1438528886
 Firefox: 989804926
 FixPrice: 1460007771
 Flightradar24: 382233851
+Garage Band: 408709785
 Gloria Jeans: 1576058453
 Gmail: 422689480
 Google: 284815942
@@ -492,6 +497,7 @@ Zoom Workplace: 546505307
 Петрович: 1246154462
 ПИК (Домоключ): 6751321043
 Пикабу: 1470393181
+Поддержка Apple: 1130498044
 Подслушано: 783128921
 Почта Mail.ru: 511310430
 Почта Банк (Оригинал): 979116495
