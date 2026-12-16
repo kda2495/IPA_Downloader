@@ -2,7 +2,7 @@
 Set-Location -LiteralPath $PSScriptRoot
 
 # Версия скрипта:
-$ScriptVersion = "4.6.5"
+$ScriptVersion = "4.6.6b"
 
 # Переменная состояния keychain-passphrase:
 $script:KeychainEnabled = $false
@@ -390,6 +390,7 @@ $LangStrings = @{
 		"DownloaderMenu10" = "10. Включить/отключить режим разработчика"
 		"DownloaderMenu11" = "11. Поблагодарить разработчика"
 		"DownloaderMenu12" = "12. Сменить язык (Change Language)"
+		"DownloaderMenu13" = "13. Выйти из скрипта"
 		"ErrorAppsListAccountLoad" = "Ошибка: Не удалось получить список приложений из истории покупок аккаунта Apple."
 		"ErrorAppsListAccountUpdate" = "Ошибка: Не удалось обновить список приложений из истории покупок аккаунта Apple.`nПоказан ранее сохраненный список."
 		"ErrorAppsListCustomEmpty" = "Ошибка: Пользовательский список приложений пуст.`nДобавьте приложения в Files/AppsListCustom.txt"
@@ -432,6 +433,7 @@ $LangStrings = @{
 		"InstallerMenu4" = "4. Поблагодарить разработчика"
 		"InstallerMenu5" = "5. Перейти в режим IPA_Downloader (загрузка и установка приложений)"
 		"InstallerMenu6" = "6. Сменить язык (Change Language)"
+		"InstallerMenu7" = "7. Выйти из скрипта"
 		"LanguageChanged" = "Язык успешно изменен на русский."
 		"LanguageMenu1" = "1. Русский"
 		"LanguageMenu2" = "2. English"
@@ -517,6 +519,7 @@ $LangStrings = @{
 		"DownloaderMenu10" = "10. Enable/disable developer mode"
 		"DownloaderMenu11" = "11. Thank the developer"
 		"DownloaderMenu12" = "12. Change Language (Сменить язык)"
+		"DownloaderMenu13" = "13. Exit the script"
 		"ErrorAppsListAccountLoad" = "Error: Failed to retrieve list of apps from the Apple account purchase history."
 		"ErrorAppsListAccountUpdate" = "Error: Failed to update the list of apps from the Apple account purchase history.`nShowing the previously saved list."
 		"ErrorAppsListCustomEmpty" = "Error: Custom apps list is empty.`nAdd apps to the Files/AppsListCustom.txt file."
@@ -559,6 +562,7 @@ $LangStrings = @{
 		"InstallerMenu4" = "4. Thank the developer"
 		"InstallerMenu5" = "5. Switch to IPA_Downloader mode (download and install apps)"
 		"InstallerMenu6" = "6. Change Language (Сменить язык)"
+		"InstallerMenu7" = "7. Exit the script"
 		"LanguageChanged" = "Language successfully changed to English."
 		"LanguageMenu1" = "1. Русский"
 		"LanguageMenu2" = "2. English"
@@ -3902,7 +3906,7 @@ function Invoke-InstallerMode {
 	while ($true) {
 		# Вывод меню IPA_Installer:
 		Separator
-		$InstallerMenu = Format-MenuText -Title (Get-Lang 'MenuTitle') -Items (1..6 | ForEach-Object { Get-Lang "InstallerMenu$_" })
+		$InstallerMenu = Format-MenuText -Title (Get-Lang 'MenuTitle') -Items (1..7 | ForEach-Object { Get-Lang "InstallerMenu$_" })
 		$SwitchValue = Read-InputLine -Prompt $InstallerMenu
 		
 		# Завершение работы при закрытом потоке ввода:
@@ -3930,6 +3934,9 @@ function Invoke-InstallerMode {
 			
 			# 6. Сменить язык (Change Language):
 			"6" { Switch-Language }
+			
+			# 7. Выход из скрипта:
+			"7" { exit }
 			
 			# Неверный ввод:
 			default { Show-Error "ErrorInvalidInput" }
@@ -4268,7 +4275,7 @@ function Invoke-DownloaderMenu {
 		
 		# Вывод меню IPA_Downloader:
 		Separator
-		$MainMenu = Format-MenuText -Title (Get-Lang 'MenuTitle') -Items (1..12 | ForEach-Object { Get-Lang "DownloaderMenu$_" })
+		$MainMenu = Format-MenuText -Title (Get-Lang 'MenuTitle') -Items (1..13 | ForEach-Object { Get-Lang "DownloaderMenu$_" })
 		$SwitchValue = Read-InputLine -Prompt $MainMenu
 		
 		# Завершение работы при закрытом потоке ввода:
@@ -4325,6 +4332,9 @@ function Invoke-DownloaderMenu {
 			
 			# 12. Сменить язык (Change Language):
 			"12" { Switch-Language }
+			
+			# 13. Выход из скрипта:
+			"13" { exit }
 			
 			# Неверный ввод:
 			default { Show-Error "ErrorInvalidInput" }
