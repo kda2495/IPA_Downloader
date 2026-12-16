@@ -319,6 +319,8 @@ A script for downloading apps <b><ins>previously purchased in the App Store</b><
 * The script will navigate to the CloudTips page
 #### 12. Change Language (Сменить язык):
 * The script will change its interface language
+#### 13. Exit the script:
+* The script will be exited
 
 ### <ins>IPA_Installer (installing apps only):</ins>
 #### 1. Check the minimum iOS version for apps in the Apps folder:
@@ -341,6 +343,8 @@ A script for downloading apps <b><ins>previously purchased in the App Store</b><
 * The script will switch the mode to IPA_Downloader
 #### 6. Change Language (Сменить язык):
 * The script will change its interface language
+#### 7. Exit the script:
+* The script will be exited
 
 ### <ins>Description of script settings in the Files/Settings.txt file:</ins>
 #### KeychainEnabled=False
