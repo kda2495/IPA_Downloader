@@ -217,72 +217,29 @@ $AppsListTempPath = Join-Path -Path $FilesFolderPath -ChildPath "AppsList_tmp.tx
 $WarningPath = Join-Path -Path $FilesFolderPath -ChildPath "Warning.txt"
 $WarningTempPath = Join-Path -Path $FilesFolderPath -ChildPath "Warning_tmp.txt"
 
-# Настройка консоли на Windows:
-if ($IsWin) {
-	# Установка шрифта консоли вне Windows Terminal:
-	if (-not $env:WT_SESSION) {
-		# Компиляция типа при первом запуске в текущей сессии:
-		if (-not ('ConsoleFont' -as [type])) {
-			Add-Type -TypeDefinition @"
-using System;
-using System.Runtime.InteropServices;
-public class ConsoleFont {
-	[StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-	public struct CONSOLE_FONT_INFO_EX {
-		public uint cbSize;
-		public uint nFont;
-		public short dwFontSizeX;
-		public short dwFontSizeY;
-		public int FontFamily;
-		public int FontWeight;
-		[MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)]
-		public string FaceName;
-	}
-	[DllImport("kernel32.dll", SetLastError = true)]
-	public static extern bool SetCurrentConsoleFontEx(IntPtr hConsoleOutput, bool bMaximumWindow, ref CONSOLE_FONT_INFO_EX lpConsoleCurrentFontEx);
-	[DllImport("kernel32.dll", SetLastError = true)]
-	public static extern IntPtr GetStdHandle(int nStdHandle);
-	public static void SetFont(string fontName, short fontSize = 12) {
-		IntPtr hConsole = GetStdHandle(-11);
-		CONSOLE_FONT_INFO_EX fontInfo = new CONSOLE_FONT_INFO_EX();
-		fontInfo.cbSize = (uint)Marshal.SizeOf(fontInfo);
-		fontInfo.FaceName = fontName;
-		fontInfo.dwFontSizeY = fontSize;
-		SetCurrentConsoleFontEx(hConsole, false, ref fontInfo);
-	}
-}
-"@
-		}
-		
-		[ConsoleFont]::SetFont("Consolas", 16)
-	}
-	
-	# Настройка размера буфера экрана:
+# Функция настройки консоли:
+function Initialize-Console {
 	try {
 		$RawUI = $Host.UI.RawUI
-		$WindowSize = $RawUI.WindowSize
+		
+		# Настройка размера буфера экрана:
 		$BufferSize = $RawUI.BufferSize
-		
-		# Настройки ширины и высоты буфера экрана:
-		$BufferWidth = [Math]::Max([Math]::Max($BufferSize.Width, 90), $WindowSize.Width)
-		$BufferHeight = [Math]::Max([Math]::Max($BufferSize.Height, 9001), $WindowSize.Height)
-		
-		if ($BufferSize.Width -ne $BufferWidth -or $BufferSize.Height -ne $BufferHeight) {
-			$RawUI.BufferSize = New-Object System.Management.Automation.Host.Size($BufferWidth, $BufferHeight)
-		}
+		$BufferSize.Width = [Math]::Max($BufferSize.Width, 90)
+		$BufferSize.Height = [Math]::Max($BufferSize.Height, 9001)
+		$RawUI.BufferSize = $BufferSize
 		
 		# Расширение окна до 90 символов:
-		$WindowWidth = [Math]::Min([Math]::Max($WindowSize.Width, 90), $RawUI.MaxPhysicalWindowSize.Width)
+		$WindowSize = $RawUI.WindowSize
+		$WindowWidth = [Math]::Min(90, $RawUI.MaxPhysicalWindowSize.Width)
 		if ($WindowWidth -gt $WindowSize.Width) {
-			$RawUI.WindowSize = New-Object System.Management.Automation.Host.Size($WindowWidth, $WindowSize.Height)
+			$WindowSize.Width = $WindowWidth
+			$RawUI.WindowSize = $WindowSize
 		}
 	} catch { }
 }
 
-# Включение UTF-8 по умолчанию:
-[Console]::InputEncoding = [System.Text.Encoding]::UTF8
-[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-$OutputEncoding = [System.Text.Encoding]::UTF8
+# Настройка консоли на Windows:
+if ($IsWin) { Initialize-Console }
 
 # Подключение системных сборок для работы с zip-архивами:
 Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -374,7 +331,7 @@ $LangStrings = @{
 		"DownloaderMenu6" = "6. Выбор готового списка приложений и загрузка (с выбором версии)"
 		"DownloaderMenu7" = "7. Проверка минимальной версии iOS для приложений в папке Apps"
 		"DownloaderMenu8" = "8. Установка приложений из папки Apps"
-		"DownloaderMenu9" = "9. Очистка файлов в папке Apps"
+		"DownloaderMenu9" = "9. Очистка приложений в папке Apps"
 		"DownloaderMenu10" = "10. Операции с аккаунтом Apple (добавление, смена, выход)"
 		"DownloaderMenu11" = "11. Включить/отключить режим разработчика"
 		"DownloaderMenu12" = "12. Поблагодарить разработчика"
@@ -518,7 +475,7 @@ $LangStrings = @{
 		"DownloaderMenu6" = "6. Select a prepared app list and download (with version selection)"
 		"DownloaderMenu7" = "7. Check the minimum iOS version for apps in the Apps folder"
 		"DownloaderMenu8" = "8. Install apps from the Apps folder"
-		"DownloaderMenu9" = "9. Clear files in the Apps folder"
+		"DownloaderMenu9" = "9. Clear apps in the Apps folder"
 		"DownloaderMenu10" = "10. Apple account operations (add, switch, sign out)"
 		"DownloaderMenu11" = "11. Enable/disable developer mode"
 		"DownloaderMenu12" = "12. Thank the developer"
@@ -609,8 +566,8 @@ $LangStrings = @{
 }
 
 # Функция разделителя:
-function Separator {
-	Write-Host "==============================================================================" -ForegroundColor Green
+function Write-Separator {
+	Write-Host ('=' * 78) -ForegroundColor Green
 }
 
 # Определение регулярных выражений для ускорения рендеринга таблиц:
@@ -721,7 +678,7 @@ function Get-Lang($Key) {
 # Функция вывода ошибки:
 function Show-Error {
 	param ([string]$Key)
-	Separator
+	Write-Separator
 	Write-Host (Get-Lang $Key) -ForegroundColor DarkRed
 }
 
@@ -758,7 +715,7 @@ function Show-OperationResult {
 	)
 	
 	$Failed = $Total - $Success
-	Separator
+	Write-Separator
 	
 	if ($Success -gt 0) {
 		Write-Host ((Get-Lang "${Operation}Success") -f (Get-CountText -Count $Success -Operation $Operation)) -ForegroundColor Green
@@ -824,7 +781,7 @@ function Read-MenuChoice {
 		}
 		
 		Show-Error "ErrorInvalidInput"
-		Separator
+		Write-Separator
 	}
 }
 
@@ -851,7 +808,7 @@ function Connect-AppleAccount {
 			$FirstAttempt = $false
 		}
 		
-		Separator
+		Write-Separator
 		Write-Host (Get-Lang "AuthFail")
 		
 		# Запрос аккаунта Apple и пароля:
@@ -1044,7 +1001,7 @@ function Select-AppleAccount {
 		$OptionsCount = $Counter
 	}
 	
-	Separator
+	Write-Separator
 	$AccountChoice = Read-MenuChoice -MenuText $AccountMenuText -OptionsCount $OptionsCount -AllowCancel:$AllowCancel
 	if ($AccountChoice -eq '0') { return }
 	
@@ -1079,7 +1036,7 @@ function Add-AppleAccount {
 
 # Функция выхода из всех аккаунтов Apple и сброса настроек:
 function Reset-AllAppleAccounts {
-	Separator
+	Write-Separator
 	Write-Host (Get-Lang "LoggedOut")
 	Invoke-ipatool auth revoke
 	
@@ -1107,7 +1064,7 @@ function Invoke-AppleAccountLogout {
 	
 	$AccountMenuText += "$Counter. $(Get-Lang 'LogoutAllAccounts')`n"
 	
-	Separator
+	Write-Separator
 	$AccountChoice = Read-MenuChoice -MenuText $AccountMenuText -OptionsCount $Counter -AllowCancel
 	if ($AccountChoice -eq '0') { return }
 	
@@ -1124,7 +1081,7 @@ function Invoke-AppleAccountLogout {
 	
 	if ($AccountChoice -eq '1') {
 		# Выход из текущего аккаунта:
-		Separator
+		Write-Separator
 		Write-Host ((Get-Lang "AccountLoggedOut") -f $SelectedAccountTitle)
 		Invoke-ipatool auth revoke
 		Clear-ActiveAccountFiles
@@ -1134,14 +1091,14 @@ function Invoke-AppleAccountLogout {
 	} else {
 		# Удаление сохраненного аккаунта:
 		Remove-Item -LiteralPath (Join-Path -Path $ipatoolHomePath -ChildPath $SelectedAccount) -Recurse -Force -ErrorAction SilentlyContinue
-		Separator
+		Write-Separator
 		Write-Host ((Get-Lang "AccountLoggedOut") -f $SelectedAccountTitle)
 	}
 }
 
 # Функция меню операций с аккаунтом Apple:
 function Invoke-AccountMenu {
-	Separator
+	Write-Separator
 	$AccountMenu = Format-MenuText -Title "$(Get-Lang 'AccountMenuTitle') $(Get-Lang 'CancelStep')" -Items (1..3 | ForEach-Object { Get-Lang "AccountMenu$_" })
 	$AccountChoice = Read-MenuChoice -MenuText $AccountMenu -OptionsCount 3 -AllowCancel
 	
@@ -1707,7 +1664,7 @@ function Get-Account-Apps {
 	
 	# Повторная загрузка списка приложений, начиная с года последней покупки:
 	if ($LastYear -gt 0 -and $LastYear -le (Get-Date).Year) {
-		Separator
+		Write-Separator
 		Write-Host ((Get-Lang "AccountAppsListUpdate") -f $LastYear)
 		
 		$UpdateResult = Get-Purchased-Apps -ListArgs @("--since-year", "$LastYear")
@@ -1738,7 +1695,7 @@ function Get-Account-Apps {
 	}
 	
 	# Загрузка полного списка приложений из истории покупок аккаунта Apple при первой загрузке и ошибке повторной загрузки:
-	Separator
+	Write-Separator
 	Write-Host (Get-Lang "AccountAppsListLoad")
 	$FullResult = Get-Purchased-Apps -ListArgs @("--all")
 	
@@ -1814,7 +1771,7 @@ function Initialize-RemoteFiles {
 		} catch {
 			# Получение имени файла и вывод ошибки загрузки в консоль:
 			$FileName = Split-Path -Leaf $RemoteFile.Final
-			Separator
+			Write-Separator
 			Write-Host "$(Get-Lang "ErrorDownloadFiles") $FileName" -ForegroundColor DarkRed
 			
 			# Удаление временного файла:
@@ -1834,7 +1791,7 @@ function Initialize-RemoteFiles {
 	if (Test-Path -LiteralPath $WarningPath) {
 		$WarningText = Get-Content -LiteralPath $WarningPath -Raw -Encoding UTF8 -ErrorAction SilentlyContinue
 		if (![string]::IsNullOrWhiteSpace($WarningText)) {
-			Separator
+			Write-Separator
 			Write-Host $WarningText -BackgroundColor Yellow -ForegroundColor Black
 		}
 	}
@@ -2102,7 +2059,7 @@ function Read-NumberSelection {
 		# Вывод подсказки о вводе нескольких номеров:
 		if (![string]::IsNullOrEmpty($HintKey) -and $MaxCount -gt 1) {
 			Write-Host (Get-Lang $HintKey)
-			Separator
+			Write-Separator
 		}
 		
 		# Формирование запроса со списком пунктов или с диапазоном номеров:
@@ -2120,7 +2077,7 @@ function Read-NumberSelection {
 		if ($null -ne $SelectedIndices) { return $SelectedIndices }
 		
 		Show-Error "ErrorInvalidInput"
-		Separator
+		Write-Separator
 	}
 }
 
@@ -2134,7 +2091,7 @@ function Read-VersionIDSelection {
 		# Вывод подсказки о пакетном вводе номеров:
 		if ($MaxCount -gt 1) {
 			Write-Host (Get-Lang "BatchHintVersionIDs")
-			Separator
+			Write-Separator
 		}
 		
 		$Selection = Read-InputLine -Prompt "$(Get-Lang 'AskVersionsListNum') ($(Get-SelectionRange -MaxCount $MaxCount)) $(Get-Lang 'CancelStep')`n"
@@ -2161,7 +2118,7 @@ function Read-VersionIDSelection {
 		}
 		
 		Show-Error "ErrorInvalidInput"
-		Separator
+		Write-Separator
 	}
 }
 
@@ -2215,7 +2172,7 @@ function IPA-Select-Versions {
 	$AppRef = @(Get-AppReference -AppID $AppID -BundleID $BundleID)
 	if ($AppRef.Count -eq 0) { return }
 	
-	Separator
+	Write-Separator
 	Write-Host (Get-Lang "LoadingVersionsIDList")
 	
 	$RawOutput = Invoke-ipatool list-versions @AppRef --purchase
@@ -2246,9 +2203,9 @@ function IPA-Select-Versions {
 		}
 	)
 	
-	Separator
+	Write-Separator
 	Out-Table -Data $VersionMapping -Headers (Get-Lang "HeaderNum"), (Get-Lang "HeaderVersionID") -Properties "Num", "ID"
-	Separator
+	Write-Separator
 	
 	# Запрос порядковых номеров или ID версий для вычисления и вывода версий:
 	$PreSelectedIDs = Read-VersionIDSelection -VersionMapping $VersionMapping
@@ -2259,7 +2216,7 @@ function IPA-Select-Versions {
 		return
 	}
 	
-	Separator
+	Write-Separator
 	Write-Host (Get-Lang "VersionsListLoad")
 	
 	# Запрос метаданных для выбранных ID пулом процессов:
@@ -2298,13 +2255,13 @@ function IPA-Select-Versions {
 		}
 	)
 	
-	Separator
+	Write-Separator
 	Write-Host (Get-Lang "SelectedVersionsList")
-	Separator
+	Write-Separator
 	
 	# Отрисовка таблицы:
 	Out-Table -Data $DetailedMapping -Headers (Get-Lang "HeaderNum"), (Get-Lang "HeaderVersion"), (Get-Lang "HeaderReleaseDate"), (Get-Lang "HeaderMinIOS"), (Get-Lang "HeaderVersionID") -Properties "Index", "Version", "ReleaseDate", "MinOS", "ID"
-	Separator
+	Write-Separator
 	
 	# Запрос порядковых номеров версий для загрузки:
 	$FinalIndices = Read-NumberSelection -PromptKey 'AskVersionsDownloadNum' -MaxCount $DetailedMapping.Count -HintKey 'BatchHintVersions'
@@ -2351,7 +2308,7 @@ function IPA-Download-With-Version {
 	$VersionsCurrent = 0
 	foreach ($SelectedToDownload in @($Selection.Versions)) {
 		$VersionsCurrent++
-		Separator
+		Write-Separator
 		
 		# Вывод выбранной версии приложения:
 		Write-Host "$VersionsCurrent/$VersionsTotal $(Get-Lang 'SelectedVersion') $($SelectedToDownload.Version)"
@@ -2374,7 +2331,7 @@ function Invoke-AppAction {
 		[int]$Current,
 		[int]$Total
 	)
-	Separator
+	Write-Separator
 	
 	# ID приложения:
 	$AppIdentifier = if (![string]::IsNullOrWhiteSpace($AppID)) { "ID: $AppID" } else { "$(Get-Lang 'HeaderBundleID') $BundleID" }
@@ -2419,7 +2376,7 @@ function Invoke-AppsBatch {
 
 # Функция вывода данных текущего аккаунта Apple:
 function Show-AuthData {
-	Separator
+	Write-Separator
 	Write-Host (Get-Lang "AuthData")
 	Invoke-ipatool auth info
 }
@@ -2463,7 +2420,7 @@ function Invoke-AccountsBatch {
 			$AccountItems += "$($i + 2). $(Get-AppleAccountTitle -Account $AllAccounts[$i] -WithStorefront)$CurrentMark"
 		}
 		
-		Separator
+		Write-Separator
 		# Заголовок запроса:
 		$AccountsTitleKey = if ($Action -eq "Purchase") { "BatchAccountsTitlePurchase" } else { "BatchAccountsTitleDownload" }
 		$AccountIndices = Read-NumberSelection -PromptKey $AccountsTitleKey -MaxCount $AccountItems.Count -HintKey 'BatchHintAccounts' -Items $AccountItems
@@ -2484,7 +2441,7 @@ function Invoke-AccountsBatch {
 	} else {
 		@($Apps).Count
 	}
-	Separator
+	Write-Separator
 	Write-Host ((Get-Lang "SelectedCount") -f (Get-CountText -Count $SelectedCount -Operation $Operation))
 	
 	$SuccessTotal = 0
@@ -2522,7 +2479,7 @@ function Invoke-AccountsBatch {
 	
 	# Вывод подсказки об установке после успешной загрузки:
 	if ($Operation -eq "Download" -and $SuccessTotal -gt 0) {
-		if ($AccountsToProcess.Count -gt 1) { Separator }
+		if ($AccountsToProcess.Count -gt 1) { Write-Separator }
 		Write-Host (Get-Lang "InstallHint")
 	}
 }
@@ -2594,7 +2551,7 @@ function Search-Apps {
 	)
 	
 	while ($true) {
-		Separator
+		Write-Separator
 		$SearchPrompt = "$(Get-Lang 'AskAppSearch') $(Get-Lang 'CancelStep')`n"
 		$AppName = Read-InputLine -Prompt $SearchPrompt
 		
@@ -2691,7 +2648,7 @@ function Search-Apps {
 		}
 		
 		# Вывод результатов:
-		Separator
+		Write-Separator
 		$Counter = 1
 		
 		$TableData = foreach ($App in $FoundApps) {
@@ -2706,7 +2663,7 @@ function Search-Apps {
 			-Headers (Get-Lang "HeaderNum"), (Get-Lang "HeaderAppName"), (Get-Lang "HeaderAppID") `
 			-Properties "Num", "Name", "ID"
 			
-		Separator
+		Write-Separator
 		
 		# Выбор приложений:
 		$HintKey = if ($PromptKey -eq 'AskAppNumPurchase') { 'BatchHintPurchase' } else { 'BatchHintDownload' }
@@ -2770,7 +2727,7 @@ function Get-Apps-From-List {
 			Initialize-Repo-List
 			if ($script:RepoParsedList.Count -eq 0) {
 				Show-Error "ErrorAppsListLoad"
-				Separator
+				Write-Separator
 				continue
 			}
 			
@@ -2787,7 +2744,7 @@ function Get-Apps-From-List {
 		elseif ($ListKey -eq 'AccountAppsListMenu') {
 			$AccountResult = Get-Account-Apps
 			if (!$AccountResult.Success) {
-				Separator
+				Write-Separator
 				continue
 			}
 			
@@ -2801,7 +2758,7 @@ function Get-Apps-From-List {
 			$DeviceResult = Get-DeviceApps -OnlyPlaceholders:($ListKey -eq 'PlaceholderAppsListMenu')
 			if ($DeviceResult.Status -eq "Cancel") { return $null }
 			if ($DeviceResult.Status -ne "Ok") {
-				Separator
+				Write-Separator
 				continue
 			}
 			
@@ -2815,14 +2772,14 @@ function Get-Apps-From-List {
 			$AppItems = @(Get-Custom-List)
 			if ($AppItems.Count -eq 0) {
 				Show-Error "ErrorAppsListCustomEmpty"
-				Separator
+				Write-Separator
 				continue
 			}
 		}
 		
 		# 6. Список версий приложений для определенной iOS:
 		else {
-			Separator
+			Write-Separator
 			$CustomIOSMajor = Read-CustomIOSVersion -IOSVersions $CustomIOSMap.IOSVersions
 			if ($null -eq $CustomIOSMajor) { return $null }
 			
@@ -2834,7 +2791,7 @@ function Get-Apps-From-List {
 		
 		if ($AppItems.Count -eq 0) {
 			Show-Error "ErrorNoAppsFound"
-			Separator
+			Write-Separator
 			continue
 		}
 		
@@ -2857,10 +2814,10 @@ function Get-Apps-From-List {
 			}
 		)
 		
-		Separator
+		Write-Separator
 		$Headers = @(@('HeaderNum', 'HeaderAppName', 'HeaderAppID') + $ExtraHeaders | ForEach-Object { Get-Lang $_ })
 		Out-Table -Data $TableData -Headers $Headers -Properties (@('Num', 'DisplayName', 'ID') + $ExtraProperties)
-		Separator
+		Write-Separator
 		
 		$SelectedIndices = Read-NumberSelection -PromptKey $PromptKey -MaxCount $TableData.Count -HintKey $HintKey
 		if ($null -eq $SelectedIndices) { return $null }
@@ -2899,7 +2856,7 @@ function Get-iOS-MinVersion {
 		return $null
 	}
 	
-	Separator
+	Write-Separator
 	$Counter = 1
 	
 	# Присваивание вывода цикла переменной:
@@ -2933,7 +2890,7 @@ function Check-RequiredFiles {
 	if ($MissingFiles) {
 		Show-Error "ErrorMissingFiles"
 		$MissingFiles | ForEach-Object { Write-Host "$_" -ForegroundColor DarkRed }
-		Separator
+		Write-Separator
 		exit
 	}
 }
@@ -3448,9 +3405,9 @@ function Get-DeviceApps {
 	}
 	
 	# Выбор устройства:
-	Separator
+	Write-Separator
 	Show-DevicesTable -Devices $Devices
-	Separator
+	Write-Separator
 	
 	while ($true) {
 		$SelectedDeviceIndices = Read-NumberSelection -PromptKey 'AskDeviceNumApps' -MaxCount $Devices.Count
@@ -3460,13 +3417,13 @@ function Get-DeviceApps {
 		if (@($SelectedDeviceIndices).Count -eq 1) { break }
 		
 		Show-Error "ErrorInvalidInput"
-		Separator
+		Write-Separator
 	}
 	
 	$Device = $Devices[[int]@($SelectedDeviceIndices)[0] - 1]
 	
 	# Получение списка приложений:
-	Separator
+	Write-Separator
 	Write-Host (Get-Lang "DeviceAppsListLoad")
 	$DeviceAppsResult = Read-DeviceApps -Device $Device
 	if ($DeviceAppsResult.Status -ne "Ok") {
@@ -3496,9 +3453,9 @@ function Install-Apps {
 		}
 		
 		# Выбор устройств для установки:
-		Separator
+		Write-Separator
 		Show-DevicesTable -Devices $Devices
-		Separator
+		Write-Separator
 		
 		$SelectedDeviceIndices = Read-NumberSelection -PromptKey 'AskDeviceNum' -MaxCount $Devices.Count -HintKey 'BatchHintInstallDevices'
 		if ($null -eq $SelectedDeviceIndices) {
@@ -3512,7 +3469,7 @@ function Install-Apps {
 		}
 		
 		# Выбор приложений для установки:
-		Separator
+		Write-Separator
 		$SelectedIndices = Read-NumberSelection -PromptKey 'AskFileNum' -MaxCount $ipaFiles.Count -HintKey 'BatchHintInstallApps'
 		if ($null -eq $SelectedIndices) {
 			return
@@ -3520,7 +3477,7 @@ function Install-Apps {
 		
 		# Вывод количества выбранных приложений:
 		$SelectedCount = @($SelectedIndices).Count
-		Separator
+		Write-Separator
 		Write-Host ((Get-Lang "SelectedCount") -f (Get-CountText -Count $SelectedCount -Operation "Install"))
 		
 		$InstallFailed = $false
@@ -3534,7 +3491,7 @@ function Install-Apps {
 			# Аргументы для взаимодействия с устройством по виду подключения:
 			$NetworkArgs = @(Get-NetworkArgs -Connection $Device.Connection)
 			
-			Separator
+			Write-Separator
 			Write-Host "$(Get-Lang 'InstallDevice') $($Device.Name)"
 			
 			foreach ($Index in $SelectedIndices) {
@@ -3545,9 +3502,9 @@ function Install-Apps {
 				$RequiredVersion = if ($FileMeta) { ConvertTo-iOSVersion $FileMeta.MinIOS } else { $null }
 				
 				# Установка приложения:
-				Separator
+				Write-Separator
 				Write-Host "$(Get-Lang 'InstallApp') $($SelectedFile.Name)"
-				Separator
+				Write-Separator
 				
 				# Проверка минимальной версии iOS перед установкой:
 				if ($RequiredVersion -and $DeviceVersion -and $DeviceVersion -lt $RequiredVersion) {
@@ -3595,7 +3552,7 @@ function Install-Apps {
 
 # Функция очистки папки Apps с подтверждением:
 function Clear-AppsFolder {
-	Separator
+	Write-Separator
 	$ConfirmMenu = Format-MenuText -Title (Get-Lang 'ConfirmTitle') -Items @((Get-Lang 'Menu1Yes'), (Get-Lang 'Menu2No'))
 	if ((Read-MenuChoice -MenuText $ConfirmMenu -OptionsCount 2) -ne '1') { return }
 	
@@ -3608,7 +3565,7 @@ function Clear-AppsFolder {
 		return
 	}
 	
-	Separator
+	Write-Separator
 	Write-Host (Get-Lang "AppsCleared")
 }
 
@@ -3629,7 +3586,7 @@ function Open-Url {
 		return $true
 	} catch {
 		Show-Error "ErrorOpenUrl"
-		Separator
+		Write-Separator
 		Write-Host (Get-Lang "Link") $Url
 		return $false
 	}
@@ -3664,7 +3621,7 @@ function Check-Update {
 		}
 		
 		if ($UpdateAvailable) {
-			Separator
+			Write-Separator
 			$UpdateMenuText = Format-MenuText -Title ((Get-Lang 'UpdateAvailableTitle') -f $LatestRelease.tag_name) -Items @((Get-Lang 'Menu1Yes'), (Get-Lang 'Menu2No'))
 			$Choice = Read-MenuChoice -MenuText $UpdateMenuText -OptionsCount 2
 			if ($Choice -eq '1') {
@@ -3673,7 +3630,7 @@ function Check-Update {
 				$ReleasesUrl = "https://github.com/kda2495/IPA_Downloader/releases"
 				
 				# Открытие страницы релизов с разделителем после ссылки при ошибке:
-				if (-not (Open-Url $ReleasesUrl)) { Separator }
+				if (-not (Open-Url $ReleasesUrl)) { Write-Separator }
 				exit
 			}
 		}
@@ -3682,7 +3639,7 @@ function Check-Update {
 
 # Функция вывода баннера с текущим режимом работы и версией скрипта:
 function Show-ModeBanner {
-	Separator
+	Write-Separator
 	
 	if ($script:WorkMode -eq "Installer") {
 		Write-Host "IPA_Installer $ScriptVersion"
@@ -3694,19 +3651,19 @@ function Show-ModeBanner {
 	}
 	
 	# Вывод сообщения с информацией о системе и используемой версии PowerShell:
-	Separator
+	Write-Separator
 	Write-Host "$([System.Environment]::OSVersion)"
 	Write-Host "PowerShell $($PSVersionTable.PSVersion)"
 	
 	# Вывод сообщения об используемом прокси-сервере:
 	if ($script:SystemProxyUrl) {
-		Separator
+		Write-Separator
 		Write-Host "$(Get-Lang "ProxyUsed") $($script:SystemProxyUrl)"
 	}
 	
 	# Вывод сообщения о включенном режиме разработчика:
 	if ($script:IsDebugEnabled) {
-		Separator
+		Write-Separator
 		Write-Host (Get-Lang "DebugEnabled")
 	}
 }
@@ -3718,7 +3675,7 @@ function Open-TipJar {
 	
 	$null = Open-Url $TipJarUrl
 	
-	Separator
+	Write-Separator
 	Write-Host (Get-Lang "TipJar")
 }
 
@@ -3726,7 +3683,7 @@ function Open-TipJar {
 function Switch-Language {
 	$script:CurrentLang = if ($script:CurrentLang -eq "RU") { "EN" } else { "RU" }
 	Set-Settings -Values @{ Language = $script:CurrentLang }
-	Separator
+	Write-Separator
 	Write-Host (Get-Lang "LanguageChanged")
 }
 
@@ -3734,7 +3691,7 @@ function Switch-Language {
 function Switch-DebugMode {
 	$script:IsDebugEnabled = -not $script:IsDebugEnabled
 	Set-Settings -Values @{ DebugEnabled = $script:IsDebugEnabled }
-	Separator
+	Write-Separator
 	if ($script:IsDebugEnabled) {
 		Write-Host (Get-Lang "DebugEnabled")
 	} else {
@@ -3750,7 +3707,7 @@ function Invoke-SetupWizard {
 	}
 	
 	# Запрос выбора языка:
-	Separator
+	Write-Separator
 	$LanguageMenu = Format-MenuText -Title (Get-Lang 'LanguageMenuTitle') -Items (1..2 | ForEach-Object { Get-Lang "LanguageMenu$_" })
 	$LanguageChoice = Read-MenuChoice -MenuText $LanguageMenu -OptionsCount 2
 	$script:CurrentLang = if ($LanguageChoice -eq '1') { "RU" } else { "EN" }
@@ -3795,7 +3752,7 @@ function Invoke-InstallerMode {
 	
 	while ($true) {
 		# Вывод меню IPA_Installer:
-		Separator
+		Write-Separator
 		$InstallerMenu = Format-MenuText -Title (Get-Lang 'MenuTitle') -Items (1..7 | ForEach-Object { Get-Lang "InstallerMenu$_" })
 		$SwitchValue = Read-InputLine -Prompt $InstallerMenu
 		
@@ -3964,9 +3921,9 @@ function Show-ProxyInfo {
 	param ([string]$ProxyUrl)
 	
 	if ($ProxyUrl) {
-		Separator
+		Write-Separator
 		Write-Host "$(Get-Lang "ProxyUsed") $ProxyUrl"
-		Separator
+		Write-Separator
 	}
 }
 
@@ -4122,7 +4079,7 @@ function Invoke-LoginMenu {
 		Clear-ActiveAccountFiles
 		
 		# Вывод меню:
-		Separator
+		Write-Separator
 		$LoginMenu = Format-MenuText -Title (Get-Lang 'MenuTitle') -Items (1..5 | ForEach-Object { Get-Lang "LoginMenu$_" })
 		$LoginChoice = Read-InputLine -Prompt $LoginMenu
 		
@@ -4159,13 +4116,13 @@ function Invoke-LoginMenu {
 function Invoke-DownloaderMenu {
 	while (Test-Path -LiteralPath $LoginFilePath) {
 		# Вывод данных текущего аккаунта Apple:
-		Separator
+		Write-Separator
 		Write-Host (Get-Lang "AuthSuccess")
 		Write-Host (Get-Lang "AuthData")
 		Invoke-ipatool auth info
 		
 		# Вывод меню IPA_Downloader:
-		Separator
+		Write-Separator
 		$MainMenu = Format-MenuText -Title (Get-Lang 'MenuTitle') -Items (1..15 | ForEach-Object { Get-Lang "DownloaderMenu$_" })
 		$SwitchValue = Read-InputLine -Prompt $MainMenu
 		
@@ -4185,19 +4142,19 @@ function Invoke-DownloaderMenu {
 			
 			# 4. Выбор готового списка приложений и покупка (без загрузки):
 			"4" {
-				Separator
+				Write-Separator
 				Invoke-AccountsBatch -Apps (Get-Apps-From-List -ListMode "Purchase") -Action "Purchase"
 			}
 			
 			# 5. Выбор готового списка приложений и загрузка последней версии:
 			"5" {
-				Separator
+				Write-Separator
 				Invoke-AccountsBatch -Apps (Get-Apps-From-List -ListMode "Download") -Action "Download"
 			}
 			
 			# 6. Выбор готового списка приложений и загрузка (с выбором версии):
 			"6" {
-				Separator
+				Write-Separator
 				Invoke-AccountsBatch -Apps (Get-Apps-From-List -ListMode "DownloadVersion") -Action "DownloadVersion"
 			}
 			
@@ -4207,7 +4164,7 @@ function Invoke-DownloaderMenu {
 			# 8. Установка приложений из папки Apps:
 			"8" { Install-Apps }
 			
-			# 9. Очистка папки Apps:
+			# 9. Очистка приложений в папке Apps:
 			"9" { Clear-AppsFolder }
 			
 			# 10. Операции с аккаунтом Apple (добавление, смена, выход):
@@ -4283,9 +4240,9 @@ Initialize-RemoteFiles
 # Проверка наличия папки с файлами под текущую систему и архитектуру:
 if (-not (Test-Path -LiteralPath $script:BinaryFolderPath)) {
 	$AvailableFolders = @(Get-ChildItem -LiteralPath $MainAppFolderPath -Directory -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name)
-	Separator
+	Write-Separator
 	Write-Host ((Get-Lang "ErrorUnsupportedArch") -f $script:ArchSubFolder, ($AvailableFolders -join ", ")) -ForegroundColor DarkRed
-	Separator
+	Write-Separator
 	exit
 }
 
