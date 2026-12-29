@@ -2,7 +2,7 @@
 Set-Location -LiteralPath $PSScriptRoot
 
 # Версия скрипта:
-$ScriptVersion = "4.6.6b"
+$ScriptVersion = "4.7.0b"
 
 # Переменная состояния keychain-passphrase:
 $script:KeychainEnabled = $false
@@ -70,28 +70,6 @@ function Get-Settings {
 }
 
 # Функция сохранения настроек в Files/Settings.txt:
-function Set-Setting {
-	param (
-		[string]$Key,
-		[string]$Value
-	)
-	
-	# Сохранение используемых настроек:
-	if ($script:SettingsKeys -notcontains $Key) { return }
-	
-	$Settings = Get-Settings
-	
-	# Пропуск записи при неизменном значении:
-	if ($Settings[$Key] -ceq $Value) { return }
-	
-	$Settings[$Key] = $Value
-	
-	$Lines = foreach ($K in $Settings.Keys) { "$K=$($Settings[$K])" }
-	
-	Set-Content -LiteralPath $SettingsFilePath -Value $Lines -Force
-}
-
-# Функция сохранения нескольких настроек в Files/Settings.txt за одну запись:
 function Set-Settings {
 	param ([System.Collections.IDictionary]$Values)
 	
@@ -115,6 +93,21 @@ function Set-Settings {
 	$Lines = foreach ($K in $Settings.Keys) { "$K=$($Settings[$K])" }
 	
 	Set-Content -LiteralPath $SettingsFilePath -Value $Lines -Force
+}
+
+# Функция сохранения глобальных переменных в Files/Settings.txt:
+function Save-ScriptSettings {
+	Set-Settings -Values ([ordered]@{
+		"Language" = $script:CurrentLang
+		"Mode" = $script:WorkMode
+		"KeychainEnabled" = $script:KeychainEnabled
+		"BatchAllAccountsEnabled" = $script:BatchAllAccountsEnabled
+		"UpdateCheckEnabled" = $script:UpdateCheckEnabled
+		"IpatoolMaxParallel" = $script:IpatoolMaxParallel
+		"FinalAppNameID" = $script:FinalAppNameID
+		"FinalAppNameMinIOS" = $script:FinalAppNameMinIOS
+		"FinalAppNameAccount" = $script:FinalAppNameAccount
+	})
 }
 
 # Функция удаления некорректных данных из Files/Settings.txt:
@@ -148,17 +141,17 @@ $SavedSettings = Get-Settings
 $script:CurrentLang = if ($SavedSettings['Language'] -match '^(RU|EN)$') { $SavedSettings['Language'] } else { "RU" }
 $script:WorkMode = if ($SavedSettings['Mode'] -in @('Downloader', 'Installer')) { $SavedSettings['Mode'] } else { $null }
 $script:IsDebugEnabled = $SavedSettings['DebugEnabled'] -eq 'True'
-$script:KeychainEnabled = if ($SavedSettings['KeychainEnabled'] -in @('True', 'False')) { $SavedSettings['KeychainEnabled'] -eq 'True' } else { $script:KeychainEnabled }
-$script:BatchAllAccountsEnabled = if ($SavedSettings['BatchAllAccountsEnabled'] -in @('True', 'False')) { $SavedSettings['BatchAllAccountsEnabled'] -eq 'True' } else { $script:BatchAllAccountsEnabled }
-$script:UpdateCheckEnabled = if ($SavedSettings['UpdateCheckEnabled'] -in @('True', 'False')) { $SavedSettings['UpdateCheckEnabled'] -eq 'True' } else { $script:UpdateCheckEnabled }
-$script:FinalAppNameID = if ($SavedSettings['FinalAppNameID'] -in @('True', 'False')) { $SavedSettings['FinalAppNameID'] -eq 'True' } else { $script:FinalAppNameID }
-$script:FinalAppNameMinIOS = if ($SavedSettings['FinalAppNameMinIOS'] -in @('True', 'False')) { $SavedSettings['FinalAppNameMinIOS'] -eq 'True' } else { $script:FinalAppNameMinIOS }
-$script:FinalAppNameAccount = if ($SavedSettings['FinalAppNameAccount'] -in @('True', 'False')) { $SavedSettings['FinalAppNameAccount'] -eq 'True' } else { $script:FinalAppNameAccount }
+# Загрузка логических настроек с сохранением значений по умолчанию:
+foreach ($Key in @('KeychainEnabled', 'BatchAllAccountsEnabled', 'UpdateCheckEnabled', 'FinalAppNameID', 'FinalAppNameMinIOS', 'FinalAppNameAccount')) {
+	if ($SavedSettings[$Key] -in @('True', 'False')) {
+		Set-Variable -Name $Key -Value ($SavedSettings[$Key] -eq 'True') -Scope Script
+	}
+}
 $script:IpatoolMaxParallel = if ($SavedSettings['IpatoolMaxParallel'] -match '^[1-9][0-9]*$') { if ($SavedSettings['IpatoolMaxParallel'].Length -gt 3) { 100 } else { [Math]::Min([int]$SavedSettings['IpatoolMaxParallel'], 100) } } else { $script:IpatoolMaxParallel }
 
 # Замена некорректного значения IpatoolMaxParallel в Files/Settings.txt при запуске:
 if ($SavedSettings.Contains('IpatoolMaxParallel')) {
-	Set-Setting -Key "IpatoolMaxParallel" -Value $script:IpatoolMaxParallel
+	Set-Settings -Values @{ IpatoolMaxParallel = $script:IpatoolMaxParallel }
 }
 
 # Включение TLS 1.2 для совместимости со старыми версиями операционных систем:
@@ -196,34 +189,22 @@ function Start-StartupRequests {
 # Запуск параллельных запросов к репозиторию сразу после чтения настроек:
 Start-StartupRequests
 
-# Определение архитектуры macOS и Linux:
-if (-not $IsWin) {
-	$script:Arch = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString().ToLower()
-}
-
-# Функция вычисления папки с ipatool под текущую операционную систему и архитектуру:
-function Get-ArchSubFolder {
-	if ($IsWin) { return "windows_amd64" }
-	elseif ($IsMac) {
-		if ($script:Arch -eq "arm64") { return "macOS_arm64" }
-		else { return "macOS_amd64" }
-	} elseif ($IsLin) {
-		if ($script:Arch -eq "arm64") { return "linux_arm64" }
-		else { return "linux_amd64" }
-	}
-}
-
 # Определение папки с ipatool под текущую систему и архитектуру:
-$script:ArchSubFolder = Get-ArchSubFolder
+$script:ArchSubFolder = if ($IsWin) {
+	"windows_amd64"
+} else {
+	$Arch = if ([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString() -eq "Arm64") { "arm64" } else { "amd64" }
+	if ($IsMac) { "macOS_$Arch" } elseif ($IsLin) { "linux_$Arch" }
+}
 
 # Определение основных папок и переменных:
-$OSVersion = [System.Environment]::OSVersion
-$PSVersion = $PSVersionTable.PSVersion.ToString()
+$ExecutableMask = if ($IsWin) { "*.exe" } else { "*" }
 $script:BinaryFolderPath = Join-Path -Path $MainAppFolderPath -ChildPath $script:ArchSubFolder
 $PurchasedAppsListFilePath = Join-Path -Path $FilesFolderPath -ChildPath "PurchasedAppsList.json"
 $AppsFolderPath = Join-Path -Path $PSScriptRoot -ChildPath "Apps"
 $ipatoolHomePath = Join-Path -Path $HOME -ChildPath ".ipatool"
 $LoginFilePath = Join-Path -Path $ipatoolHomePath -ChildPath "login"
+$KeychainFilePath = Join-Path -Path $ipatoolHomePath -ChildPath "keychain-passphrase"
 $AuthFileNames = @("account", "cookies", "login")
 $AccountNameFileName = "name"
 $AccountStorefrontFileName = "storefront"
@@ -326,6 +307,9 @@ $script:IPAMetadataCache = @{}
 # Определение переменной для хранения выбранных версий приложений при загрузке на нескольких аккаунтах:
 $script:VersionSelections = @{}
 
+# Определение переменной для подсчета успешных операций:
+$script:SuccessCount = 0
+
 # Определение переменной для прокси-сервера:
 $script:SystemProxyUrl = $null
 
@@ -347,6 +331,7 @@ $LangStrings = @{
 		"AccountMenu3" = "3. Выйти из аккаунта Apple"
 		"AccountMenuTitle" = "Операции с аккаунтом Apple"
 		"AccountSwitchMenuTitle" = "Выберите аккаунт Apple для перехода"
+		"AppsCleared" = "Папка Apps очищена."
 		"AskAppNumDownload" = "Введите порядковые номера (№) приложений для загрузки"
 		"AskAppNumPurchase" = "Введите порядковые номера (№) приложений для покупки"
 		"AskAppSearch" = "Введите название приложения, ID или ссылку с ID"
@@ -369,6 +354,9 @@ $LangStrings = @{
 		"BatchHintVersionIDs" = "Доступен выбор нескольких ID версий приложения, например, при вводе: 1 2 и/или 3-5."
 		"BatchHintVersions" = "Доступна загрузка нескольких версий приложения, например, при вводе: 1 2 и/или 3-5."
 		"CancelStep" = "(0: Возврат в главное меню):"
+		"ConfirmTitle" = "Вы уверены?"
+		"CountApps" = "приложение|приложения|приложений"
+		"CountFiles" = "файл|файла|файлов"
 		"CustomAppsListMenu" = "3. Пользовательский список приложений (Files/AppsListCustom.txt)"
 		"CustomAppsListMenu5" = "5. Пользовательский список приложений (Files/AppsListCustom.txt)"
 		"CustomIOSListMenu" = "6. Список версий приложений для определенной iOS"
@@ -386,11 +374,16 @@ $LangStrings = @{
 		"DownloaderMenu6" = "6. Выбор готового списка приложений и загрузка (с выбором версии)"
 		"DownloaderMenu7" = "7. Проверка минимальной версии iOS для приложений в папке Apps"
 		"DownloaderMenu8" = "8. Установка приложений из папки Apps"
-		"DownloaderMenu9" = "9. Операции с аккаунтом Apple (добавление, смена, выход)"
-		"DownloaderMenu10" = "10. Включить/отключить режим разработчика"
-		"DownloaderMenu11" = "11. Поблагодарить разработчика"
-		"DownloaderMenu12" = "12. Сменить язык (Change Language)"
-		"DownloaderMenu13" = "13. Выйти из скрипта"
+		"DownloaderMenu9" = "9. Очистка файлов в папке Apps"
+		"DownloaderMenu10" = "10. Операции с аккаунтом Apple (добавление, смена, выход)"
+		"DownloaderMenu11" = "11. Включить/отключить режим разработчика"
+		"DownloaderMenu12" = "12. Поблагодарить разработчика"
+		"DownloaderMenu13" = "13. Тема на 4PDA"
+		"DownloaderMenu14" = "14. Сменить язык (Change Language)"
+		"DownloaderMenu15" = "15. Выйти из скрипта"
+		"DownloadFailed" = "Неудачная загрузка: {0}"
+		"DownloadSuccess" = "Успешная загрузка: {0}"
+		"ErrorAppsFolderClear" = "Ошибка: Не удалось удалить все файлы из папки Apps."
 		"ErrorAppsListAccountLoad" = "Ошибка: Не удалось получить список приложений из истории покупок аккаунта Apple."
 		"ErrorAppsListAccountUpdate" = "Ошибка: Не удалось обновить список приложений из истории покупок аккаунта Apple.`nПоказан ранее сохраненный список."
 		"ErrorAppsListCustomEmpty" = "Ошибка: Пользовательский список приложений пуст.`nДобавьте приложения в Files/AppsListCustom.txt"
@@ -404,7 +397,7 @@ $LangStrings = @{
 		"ErrorMissingFiles" = "Ошибка: Следующие файлы не найдены:"
 		"ErrorNoApps" = "Ошибка: В папке Apps отсутствуют приложения."
 		"ErrorNoAppsFound" = "Ошибка: Приложения не найдены."
-		"ErrorNoDevices" = "Ошибка: Подключенные устройства не найдены.`nПодключите устройство и подтвердите доверие компьютеру."
+		"ErrorNoDevices" = "Ошибка: Подключенные устройства не найдены.`nУстановите iTunes/Устройства Apple, подключите устройство и подтвердите доверие компьютеру."
 		"ErrorNoOtherAccounts" = "Ошибка: Других аккаунтов Apple не найдено."
 		"ErrorNoVersionsFound" = "Ошибка: Версии приложения не найдены."
 		"ErrorOpenUrl" = "Ошибка: Не удалось открыть страницу."
@@ -434,6 +427,9 @@ $LangStrings = @{
 		"InstallerMenu5" = "5. Перейти в режим IPA_Downloader (загрузка и установка приложений)"
 		"InstallerMenu6" = "6. Сменить язык (Change Language)"
 		"InstallerMenu7" = "7. Выйти из скрипта"
+		"InstallFailed" = "Неудачная установка: {0}"
+		"InstallHint" = "Воспользуйтесь командой 8. Установка приложений из папки Apps для установки приложений"
+		"InstallSuccess" = "Успешная установка: {0}"
 		"LanguageChanged" = "Язык успешно изменен на русский."
 		"LanguageMenu1" = "1. Русский"
 		"LanguageMenu2" = "2. English"
@@ -456,7 +452,10 @@ $LangStrings = @{
 		"PlaceholderAppsListMenu" = "4. Список сгруженных приложений, установленных на устройстве"
 		"PopularAppsListMenu" = "1. Список популярных приложений (Files/AppsList.txt)"
 		"ProxyUsed" = "Используется системный прокси-сервер:"
+		"PurchaseFailed" = "Неудачная покупка: {0}"
+		"PurchaseSuccess" = "Успешная покупка: {0}"
 		"SelectedApp" = "Выбрано приложение:"
+		"SelectedCount" = "Выбрано: {0}"
 		"SelectedVersion" = "Выбрана версия:"
 		"SelectedVersionsList" = "Выбраны следующие версии:"
 		"TipJar" = "Спасибо за поддержку!"
@@ -476,6 +475,7 @@ $LangStrings = @{
 		"AccountMenu3" = "3. Sign out of Apple account"
 		"AccountMenuTitle" = "Apple account operations"
 		"AccountSwitchMenuTitle" = "Select Apple account to switch to"
+		"AppsCleared" = "Apps folder cleared."
 		"AskAppNumDownload" = "Enter index numbers (#) of apps to download"
 		"AskAppNumPurchase" = "Enter index numbers (#) of apps to purchase"
 		"AskAppSearch" = "Enter app name, IDs or link with ID"
@@ -498,6 +498,9 @@ $LangStrings = @{
 		"BatchHintVersionIDs" = "Selecting multiple app version IDs is available, for example, by entering: 1 2 and/or 3-5."
 		"BatchHintVersions" = "Downloading multiple app versions is available, for example, by entering: 1 2 and/or 3-5."
 		"CancelStep" = "(0: Return to main menu):"
+		"ConfirmTitle" = "Are you sure?"
+		"CountApps" = "app|apps"
+		"CountFiles" = "file|files"
 		"CustomAppsListMenu" = "3. Custom apps list (Files/AppsListCustom.txt)"
 		"CustomAppsListMenu5" = "5. Custom apps list (Files/AppsListCustom.txt)"
 		"CustomIOSListMenu" = "6. List of app versions for a specific iOS"
@@ -515,11 +518,16 @@ $LangStrings = @{
 		"DownloaderMenu6" = "6. Select a prepared app list and download (with version selection)"
 		"DownloaderMenu7" = "7. Check the minimum iOS version for apps in the Apps folder"
 		"DownloaderMenu8" = "8. Install apps from the Apps folder"
-		"DownloaderMenu9" = "9. Apple account operations (add, switch, sign out)"
-		"DownloaderMenu10" = "10. Enable/disable developer mode"
-		"DownloaderMenu11" = "11. Thank the developer"
-		"DownloaderMenu12" = "12. Change Language (Сменить язык)"
-		"DownloaderMenu13" = "13. Exit the script"
+		"DownloaderMenu9" = "9. Clear files in the Apps folder"
+		"DownloaderMenu10" = "10. Apple account operations (add, switch, sign out)"
+		"DownloaderMenu11" = "11. Enable/disable developer mode"
+		"DownloaderMenu12" = "12. Thank the developer"
+		"DownloaderMenu13" = "13. 4PDA topic"
+		"DownloaderMenu14" = "14. Change Language (Сменить язык)"
+		"DownloaderMenu15" = "15. Exit the script"
+		"DownloadFailed" = "Failed downloads: {0}"
+		"DownloadSuccess" = "Successful downloads: {0}"
+		"ErrorAppsFolderClear" = "Error: Failed to delete all files from the Apps folder."
 		"ErrorAppsListAccountLoad" = "Error: Failed to retrieve list of apps from the Apple account purchase history."
 		"ErrorAppsListAccountUpdate" = "Error: Failed to update the list of apps from the Apple account purchase history.`nShowing the previously saved list."
 		"ErrorAppsListCustomEmpty" = "Error: Custom apps list is empty.`nAdd apps to the Files/AppsListCustom.txt file."
@@ -533,7 +541,7 @@ $LangStrings = @{
 		"ErrorMissingFiles" = "Error: Following files were not found:"
 		"ErrorNoApps" = "Error: No apps found in the Apps folder."
 		"ErrorNoAppsFound" = "Error: No apps found."
-		"ErrorNoDevices" = "Error: No connected devices found.`nConnect a device and trust this computer."
+		"ErrorNoDevices" = "Error: No connected devices found.`nInstall iTunes/Apple Devices, connect a device and trust this computer."
 		"ErrorNoOtherAccounts" = "Error: No other Apple accounts found."
 		"ErrorNoVersionsFound" = "Error: No app versions found."
 		"ErrorOpenUrl" = "Error: Failed to open the page."
@@ -563,6 +571,9 @@ $LangStrings = @{
 		"InstallerMenu5" = "5. Switch to IPA_Downloader mode (download and install apps)"
 		"InstallerMenu6" = "6. Change Language (Сменить язык)"
 		"InstallerMenu7" = "7. Exit the script"
+		"InstallFailed" = "Failed installations: {0}"
+		"InstallHint" = "Use command 8. Install apps from the Apps folder to install the apps"
+		"InstallSuccess" = "Successful installations: {0}"
 		"LanguageChanged" = "Language successfully changed to English."
 		"LanguageMenu1" = "1. Русский"
 		"LanguageMenu2" = "2. English"
@@ -585,7 +596,10 @@ $LangStrings = @{
 		"PlaceholderAppsListMenu" = "4. List of offloaded apps installed on the device"
 		"PopularAppsListMenu" = "1. Popular apps list (Files/AppsList.txt)"
 		"ProxyUsed" = "Using the system proxy server:"
+		"PurchaseFailed" = "Failed purchases: {0}"
+		"PurchaseSuccess" = "Successful purchases: {0}"
 		"SelectedApp" = "Selected app:"
+		"SelectedCount" = "Selected: {0}"
 		"SelectedVersion" = "Selected version:"
 		"SelectedVersionsList" = "Selected versions:"
 		"TipJar" = "Thanks for your support!"
@@ -620,107 +634,71 @@ function Out-Table {
 		[Parameter(Mandatory = $true)][string[]]$Properties
 	)
 	
-	if (-not $Data -or $Data.Count -eq 0) { return }
+	if (-not $Data) { return }
 	
-	# Очистка и измерение ячеек:
-	function Get-CellInfo([string]$Text) {
-		if ([string]::IsNullOrEmpty($Text)) { return @{ Text = ""; Width = 0 } }
-		
-		# Игнорирование замены строк из символов ASCII:
-		if ($script:reAscii.IsMatch($Text)) { return @{ Text = $Text; Width = $Text.Length } }
-		
-		# Замена текста для корректного отображения:
-		$CleanText = $script:reANSI.Replace($Text, '')
-		$CleanText = $script:reSpaces.Replace($CleanText, ' ')
-		$CleanText = $script:reDashes.Replace($CleanText, '-')
-		$CleanText = $script:reHidden.Replace($CleanText, '')
-		$CleanText = $CleanText.Normalize([System.Text.NormalizationForm]::FormC)
-		
-		# Замена знаков, которые не отображаются в консоли Windows 7, 8 и 8.1, на знак "?":
-		if ($script:LegacyConsole) {
-			$CleanText = $script:reSurrogates.Replace($CleanText, '?')
-			$CleanText = $script:reUnsafe.Replace($CleanText, '?')
-		}
-		
-		# Расчет ширины:
-		$VisualWidth = $CleanText.Length + $script:reWide.Matches($CleanText).Count
-		
-		return @{ Text = $CleanText; Width = $VisualWidth }
-	}
-	
-	# Определение количества колонок:
 	$ColumnCount = $Properties.Count
-	
-	# Обработка заголовков таблицы:
-	$CleanHeaders = New-Object System.Collections.Generic.List[object]
+	$CellCount = ($Data.Count + 1) * $ColumnCount
+	$Texts = New-Object 'string[]' $CellCount
+	$Widths = New-Object 'int[]' $CellCount
 	$ColWidths = New-Object 'int[]' $ColumnCount
-	for ($ColumnIndex = 0; $ColumnIndex -lt $ColumnCount; $ColumnIndex++) {
-		$HeaderText = if ($ColumnIndex -lt $Headers.Count) { "$($Headers[$ColumnIndex])" } else { "" }
-		$HeaderInfo = Get-CellInfo $HeaderText
-		$CleanHeaders.Add($HeaderInfo)
-		$ColWidths[$ColumnIndex] = $HeaderInfo.Width
-	}
 	
-	# Обработка данных:
-	$CleanRows = New-Object System.Collections.Generic.List[object]
-	foreach ($Row in $Data) {
-		$Cells = New-Object System.Collections.Generic.List[object]
-		for ($ColumnIndex = 0; $ColumnIndex -lt $Properties.Count; $ColumnIndex++) {
-			$CellInfo = Get-CellInfo "$($Row.($Properties[$ColumnIndex]))"
+	# Очистка и измерение ячеек, начиная с заголовка:
+	$CellIndex = 0
+	for ($RowIndex = -1; $RowIndex -lt $Data.Count; $RowIndex++) {
+		for ($ColumnIndex = 0; $ColumnIndex -lt $ColumnCount; $ColumnIndex++) {
+			$Text = if ($RowIndex -lt 0) { "$($Headers[$ColumnIndex])" } else { "$($Data[$RowIndex].($Properties[$ColumnIndex]))" }
+			$Width = $Text.Length
 			
-			# Обновление ширины колонки:
-			if ($CellInfo.Width -gt $ColWidths[$ColumnIndex]) {
-				$ColWidths[$ColumnIndex] = $CellInfo.Width
+			# Замена символов в строках не из ASCII:
+			if (-not $script:reAscii.IsMatch($Text)) {
+				$Text = $script:reANSI.Replace($Text, '')
+				$Text = $script:reSpaces.Replace($Text, ' ')
+				$Text = $script:reDashes.Replace($Text, '-')
+				$Text = $script:reHidden.Replace($Text, '').Normalize([System.Text.NormalizationForm]::FormC)
+				
+				# Замена знаков, которые не отображаются в консоли Windows 7, 8 и 8.1, на знак "?":
+				if ($script:LegacyConsole) {
+					$Text = $script:reUnsafe.Replace($script:reSurrogates.Replace($Text, '?'), '?')
+				}
+				
+				# Расчет ширины:
+				$Width = $Text.Length + $script:reWide.Matches($Text).Count
 			}
-			$Cells.Add($CellInfo)
+			
+			$Texts[$CellIndex] = $Text
+			$Widths[$CellIndex] = $Width
+			if ($Width -gt $ColWidths[$ColumnIndex]) { $ColWidths[$ColumnIndex] = $Width }
+			$CellIndex++
 		}
-		# Добавление списка ячеек:
-		$CleanRows.Add($Cells)
 	}
 	
 	# Формирование элементов рамок:
 	$BorderParts = foreach ($ColWidth in $ColWidths) { "─" * ($ColWidth + 2) }
-	$LineTop = "┌" + ($BorderParts -join "┬") + "┐"
-	$LineSep = "├" + ($BorderParts -join "┼") + "┤"
-	$LineBottom = "└" + ($BorderParts -join "┴") + "┘"
+	$Output = New-Object System.Text.StringBuilder("┌" + ($BorderParts -join "┬") + "┐")
 	
-	# Сборка готовой строки:
-	function Build-Row($CellsInfo) {
-		$FormattedCells = for ($ColumnIndex = 0; $ColumnIndex -lt $CellsInfo.Count; $ColumnIndex++) {
-			$Cell = $CellsInfo[$ColumnIndex]
-			$PadCount = [Math]::Max(0, $ColWidths[$ColumnIndex] - $Cell.Width)
-			" " + $Cell.Text + (" " * $PadCount) + " "
-		}
-		return "│" + ($FormattedCells -join "│") + "│"
-	}
-	
-	# Итоговый вывод по частям:
-	$Output = New-Object System.Text.StringBuilder
-	
-	function Add-OutputLine($Line) {
+	# Сборка и вывод таблицы по частям:
+	$CellIndex = 0
+	for ($RowIndex = -1; $RowIndex -lt $Data.Count; $RowIndex++) {
 		if ($Output.Length -gt 0) { $null = $Output.Append("`n") }
-		$null = $Output.Append($Line)
+		$null = $Output.Append('│')
+		for ($ColumnIndex = 0; $ColumnIndex -lt $ColumnCount; $ColumnIndex++) {
+			$null = $Output.Append(' ').Append($Texts[$CellIndex]).Append([char]' ', $ColWidths[$ColumnIndex] - $Widths[$CellIndex] + 1).Append('│')
+			$CellIndex++
+		}
 		
+		# Разделитель после заголовка:
+		if ($RowIndex -lt 0) { $null = $Output.Append("`n├" + ($BorderParts -join "┼") + "┤") }
+		
+		# Вывод накопленной части:
 		if ($Output.Length -ge 8000) {
 			Write-Host $Output.ToString()
 			$null = $Output.Clear()
 		}
 	}
 	
-	Add-OutputLine $LineTop
-	Add-OutputLine (Build-Row $CleanHeaders)
-	Add-OutputLine $LineSep
-	
-	for ($RowIndex = 0; $RowIndex -lt $CleanRows.Count; $RowIndex++) {
-		Add-OutputLine (Build-Row $CleanRows[$RowIndex])
-	}
-	
-	Add-OutputLine $LineBottom
-	
-	# Вывод последней части:
-	if ($Output.Length -gt 0) {
-		Write-Host $Output.ToString()
-	}
+	# Вывод последней части с нижней рамкой:
+	if ($Output.Length -gt 0) { $null = $Output.Append("`n") }
+	Write-Host $Output.Append("└" + ($BorderParts -join "┴") + "┘").ToString()
 }
 
 # Функция ограничения длины текста в таблицах:
@@ -745,6 +723,49 @@ function Show-Error {
 	param ([string]$Key)
 	Separator
 	Write-Host (Get-Lang $Key) -ForegroundColor DarkRed
+}
+
+# Функция формирования количества приложений или файлов с нужной формой слова:
+function Get-CountText {
+	param (
+		[int]$Count,
+		[string]$Operation
+	)
+	
+	$CountKey = if ($Operation -eq "Download") { "CountFiles" } else { "CountApps" }
+	$Forms = (Get-Lang $CountKey).Split('|')
+	
+	# Выбор формы слова по правилам языка:
+	$Index = if ($script:CurrentLang -eq "EN") {
+		[int]($Count -ne 1)
+	} elseif ($Count % 10 -eq 1 -and $Count % 100 -ne 11) {
+		0
+	} elseif ($Count % 10 -ge 2 -and $Count % 10 -le 4 -and ($Count % 100 -lt 12 -or $Count % 100 -gt 14)) {
+		1
+	} else {
+		2
+	}
+	
+	return "$Count $($Forms[$Index])"
+}
+
+# Функция вывода итогов покупки, загрузки или установки:
+function Show-OperationResult {
+	param (
+		[string]$Operation,
+		[int]$Success,
+		[int]$Total
+	)
+	
+	$Failed = $Total - $Success
+	Separator
+	
+	if ($Success -gt 0) {
+		Write-Host ((Get-Lang "${Operation}Success") -f (Get-CountText -Count $Success -Operation $Operation)) -ForegroundColor Green
+	}
+	if ($Failed -gt 0) {
+		Write-Host ((Get-Lang "${Operation}Failed") -f (Get-CountText -Count $Failed -Operation $Operation)) -ForegroundColor DarkRed
+	}
 }
 
 # Определение переменной для хранения текущего аккаунта Apple:
@@ -817,16 +838,6 @@ function Format-MenuText {
 	return ((@($Title) + $Items) -join "`n") + "`n"
 }
 
-# Функция получения имени приложения по ID:
-function Resolve-AppDisplayName {
-	param ([string]$AppID)
-	$RepoName = Get-Repo-AppName -AppID $AppID
-	return @{
-		Display = if ([string]::IsNullOrWhiteSpace($RepoName)) { $AppID } else { $RepoName }
-		Final = if ([string]::IsNullOrWhiteSpace($RepoName)) { "Unknown" } else { $RepoName }
-	}
-}
-
 # Функция входа в аккаунт Apple:
 function Connect-AppleAccount {
 	# Скрытие баннера с текущим режимом работы и версией скрипта при первой попытке авторизации:
@@ -853,7 +864,6 @@ function Connect-AppleAccount {
 			
 			# Сохранение keychain-passphrase с шифрованием после успешного входа:
 			if ($IsWin -and !([string]::IsNullOrEmpty($script:Kp))) {
-				$KeychainFilePath = Join-Path -Path $ipatoolHomePath -ChildPath "keychain-passphrase"
 				$SecureKp = ConvertTo-SecureString -String $script:Kp -AsPlainText -Force
 				$SecureKp | ConvertFrom-SecureString | Set-Content -LiteralPath $KeychainFilePath -Force
 			}
@@ -996,6 +1006,9 @@ function Switch-AppleAccount {
 	Restore-SavedAccountFiles -Account $Account
 	Get-Current-AppleAccount
 	
+	# Сохранение названия аккаунта при неудачной попытке получения его данных:
+	if ($script:CurrentAppleAccount -eq "UnknownAccount") { $script:CurrentAppleAccount = $Account }
+	
 	# Возврат сохраненных значений при их отсутствии в данных аккаунта:
 	if ([string]::IsNullOrWhiteSpace($script:CurrentAppleAccountName)) { $script:CurrentAppleAccountName = $SavedName }
 	if ([string]::IsNullOrWhiteSpace($script:CurrentAppleAccountStorefront)) { $script:CurrentAppleAccountStorefront = $SavedStorefront }
@@ -1042,41 +1055,6 @@ function Select-AppleAccount {
 	}
 	
 	Switch-AppleAccount -Account $Accounts[[int]$AccountChoice - 1]
-}
-
-# Функция восстановления сохраненного аккаунта при запуске:
-function Restore-SavedAppleAccountAtStartup {
-	while (@(Get-SavedAppleAccounts).Count -gt 0) {
-		# Выбор сохраненного аккаунта:
-		Select-AppleAccount
-		
-		# Выход при отсутствии файла login:
-		if (!(Test-Path -LiteralPath $LoginFilePath)) { return }
-		
-		# Продолжение работы при успешной авторизации выбранного аккаунта:
-		if ($script:AuthSuccess) { return }
-		
-		# Удаление файлов авторизации при неудачной проверке авторизации:
-		Show-Error "ErrorAuthCheck"
-		Clear-ActiveAccountFiles
-	}
-}
-
-# Функция обработки проблем с авторизацией:
-function Resolve-AppleAuthProblem {
-	while ($true) {
-		Show-Error "ErrorAuthCheck"
-		
-		# Удаление файлов авторизации нерабочего аккаунта:
-		Clear-ActiveAccountFiles
-		
-		# Возврат к входу в аккаунт Apple при отсутствии других аккаунтов:
-		if (@(Get-SavedAppleAccounts).Count -eq 0) { return }
-		
-		# Выбор другого аккаунта и проверка авторизации:
-		Select-AppleAccount
-		if ((Test-Path -LiteralPath $LoginFilePath) -and $script:AuthSuccess) { return }
-	}
 }
 
 # Функция добавления аккаунта Apple:
@@ -1526,18 +1504,17 @@ function Read-CustomIOSVersion {
 	param ([int[]]$IOSVersions)
 	
 	# Формирование пунктов меню по версиям iOS:
-	$SortedIOS = @($IOSVersions | Sort-Object -Unique)
 	$MenuItems = @(
-		for ($i = 0; $i -lt $SortedIOS.Count; $i++) {
-			"$($i + 1). $((Get-Lang 'CustomIOSMenuItem') -f $SortedIOS[$i])"
+		for ($i = 0; $i -lt $IOSVersions.Count; $i++) {
+			"$($i + 1). $((Get-Lang 'CustomIOSMenuItem') -f $IOSVersions[$i])"
 		}
 	)
-	$MenuText = (@("$(Get-Lang 'CustomIOSMenuTitle') $(Get-Lang 'CancelStep')") + $MenuItems) -join "`n"
+	$MenuText = Format-MenuText -Title "$(Get-Lang 'CustomIOSMenuTitle') $(Get-Lang 'CancelStep')" -Items $MenuItems
 	
-	$Choice = Read-MenuChoice -MenuText "$MenuText`n" -OptionsCount $MenuItems.Count -AllowCancel
+	$Choice = Read-MenuChoice -MenuText $MenuText -OptionsCount $MenuItems.Count -AllowCancel
 	if ($Choice -eq '0') { return $null }
 	
-	return $SortedIOS[[int]$Choice - 1]
+	return $IOSVersions[[int]$Choice - 1]
 }
 
 # Функция получения пути к файлу Files/AppsListAccount.txt:
@@ -1643,11 +1620,15 @@ function Get-Purchased-Apps {
 	
 	$Result = New-Object System.Collections.Generic.List[object]
 	foreach ($App in $Apps) {
+		# Преобразование даты DateTime от ConvertFrom-Json в PowerShell 7 обратно в ISO 8601:
+		$PurchaseDate = $App.purchaseDate
+		if ($PurchaseDate -is [datetime]) { $PurchaseDate = $PurchaseDate.ToString("yyyy-MM-dd", [System.Globalization.CultureInfo]::InvariantCulture) }
+		
 		$Result.Add([PSCustomObject]@{
 			Name = ConvertTo-Account-AppName -Name ([string]$App.name)
 			ID = [string]$App.id
 			Kind = ([string]$App.kind).Trim()
-			PurchaseDate = Convert-DateText -DateText ([string]$App.purchaseDate)
+			PurchaseDate = Convert-DateText -DateText $PurchaseDate
 		})
 	}
 	
@@ -1739,13 +1720,12 @@ function Get-Account-Apps {
 			}
 			
 			# Добавление отсутствующих приложений в список:
-			$NewApps = @()
-			foreach ($UpdateApp in $UpdateResult.Apps) {
+			$NewApps = @(foreach ($UpdateApp in $UpdateResult.Apps) {
 				if (!$KnownIDs.ContainsKey($UpdateApp.ID)) {
 					$KnownIDs[$UpdateApp.ID] = $true
-					$NewApps += $UpdateApp
+					$UpdateApp
 				}
-			}
+			})
 			
 			if ($NewApps.Count -eq 0) {
 				return [PSCustomObject]@{ Success = $true; Apps = $CachedApps }
@@ -1801,7 +1781,7 @@ function Get-StartupResponse {
 	return $null
 }
 
-# Функция предварительной загрузки файлов Files/AppsList.txt и Files/Warning.txt:
+# Функция загрузки файлов Files/AppsList.txt и Files/Warning.txt с выводом предупреждения:
 function Initialize-RemoteFiles {
 	$RemoteFiles = @(
 		[PSCustomObject]@{
@@ -1829,11 +1809,8 @@ function Initialize-RemoteFiles {
 			# Запись во временный файл:
 			[System.IO.File]::WriteAllBytes($RemoteFile.Temp, $FileBytes)
 			
-			# Проверка наличия временного файла:
-			if (Test-Path -LiteralPath $RemoteFile.Temp) {
-				# Замена файла после успешной загрузки:
-				Move-Item -LiteralPath $RemoteFile.Temp -Destination $RemoteFile.Final -Force -ErrorAction Stop
-			}
+			# Замена файла после успешной загрузки:
+			Move-Item -LiteralPath $RemoteFile.Temp -Destination $RemoteFile.Final -Force -ErrorAction Stop
 		} catch {
 			# Получение имени файла и вывод ошибки загрузки в консоль:
 			$FileName = Split-Path -Leaf $RemoteFile.Final
@@ -1853,11 +1830,13 @@ function Initialize-RemoteFiles {
 		$script:StartupRequests.Client = $null
 	}
 	
-	# Чтение предупреждения из Files/Warning.txt и сохранение в памяти:
-	$script:WarningText = $null
-	
+	# Вывод предупреждения из Files/Warning.txt:
 	if (Test-Path -LiteralPath $WarningPath) {
-		$script:WarningText = Get-Content -LiteralPath $WarningPath -Raw -Encoding UTF8 -ErrorAction SilentlyContinue
+		$WarningText = Get-Content -LiteralPath $WarningPath -Raw -Encoding UTF8 -ErrorAction SilentlyContinue
+		if (![string]::IsNullOrWhiteSpace($WarningText)) {
+			Separator
+			Write-Host $WarningText -BackgroundColor Yellow -ForegroundColor Black
+		}
 	}
 }
 
@@ -1970,14 +1949,6 @@ function Save-Purchased-App {
 	$Data | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $PurchasedAppsListFilePath -Encoding UTF8
 }
 
-# Функция вывода предупреждения из Files/Warning.txt:
-function Show-WarningMsg {
-	if (![string]::IsNullOrWhiteSpace($script:WarningText)) {
-		Separator
-		Write-Host $script:WarningText -BackgroundColor Yellow -ForegroundColor Black
-	}
-}
-
 # Функция поиска имени приложения по кэшу:
 function Get-Repo-AppName {
 	param ([string]$AppID)
@@ -2069,16 +2040,6 @@ function Move-IPA-Files {
 	}
 }
 
-# Функция проверки числового ввода:
-function Test-NumericInput {
-	param ([string]$InputValue)
-	if ([string]::IsNullOrWhiteSpace($InputValue) -or $InputValue -notmatch '^\d+$') {
-		Show-Error "ErrorInvalidInput"
-		return $false
-	}
-	return $true
-}
-
 # Функция разделения введенных номеров на части:
 function Split-SelectionParts {
 	param ([string]$Selection)
@@ -2152,25 +2113,14 @@ function Read-NumberSelection {
 		}
 		$Selection = Read-InputLine -Prompt $SelectionPrompt
 		
-		# Отмена выбора при закрытом потоке ввода:
-		if ($null -eq $Selection) { return $null }
-		
-		if ($Selection -eq '0') { return $null }
-		
-		if ([string]::IsNullOrWhiteSpace($Selection)) {
-			Show-Error "ErrorInvalidInput"
-			Separator
-			continue
-		}
+		# Отмена выбора при вводе 0 или закрытом потоке ввода:
+		if ($null -eq $Selection -or $Selection -eq '0') { return $null }
 		
 		$SelectedIndices = Parse-NumberSelection -Selection $Selection -MaxCount $MaxCount
-		if ($null -eq $SelectedIndices) {
-			Show-Error "ErrorInvalidInput"
-			Separator
-			continue
-		}
+		if ($null -ne $SelectedIndices) { return $SelectedIndices }
 		
-		return $SelectedIndices
+		Show-Error "ErrorInvalidInput"
+		Separator
 	}
 }
 
@@ -2178,7 +2128,7 @@ function Read-NumberSelection {
 function Read-VersionIDSelection {
 	param ([array]$VersionMapping)
 	
-	$MaxCount = @($VersionMapping).Count
+	$MaxCount = $VersionMapping.Count
 	
 	while ($true) {
 		# Вывод подсказки о пакетном вводе номеров:
@@ -2187,56 +2137,31 @@ function Read-VersionIDSelection {
 			Separator
 		}
 		
-		$SelectionPrompt = "$(Get-Lang 'AskVersionsListNum') ($(Get-SelectionRange -MaxCount $MaxCount)) $(Get-Lang 'CancelStep')`n"
-		$Selection = Read-InputLine -Prompt $SelectionPrompt
+		$Selection = Read-InputLine -Prompt "$(Get-Lang 'AskVersionsListNum') ($(Get-SelectionRange -MaxCount $MaxCount)) $(Get-Lang 'CancelStep')`n"
 		
-		# Отмена выбора при закрытом потоке ввода:
-		if ($null -eq $Selection) { return $null }
-		
-		if ($Selection -eq '0') { return $null }
-		
-		if ([string]::IsNullOrWhiteSpace($Selection)) {
-			Show-Error "ErrorInvalidInput"
-			Separator
-			continue
-		}
+		# Отмена выбора при вводе 0 или закрытом потоке ввода:
+		if ($null -eq $Selection -or $Selection -eq '0') { return $null }
 		
 		# Разделение введенных значений на ID версий и порядковые номера:
-		$CustomIDs = @()
-		$IndexParts = @()
-		foreach ($Part in @(Split-SelectionParts -Selection $Selection)) {
-			if ($Part -match '^\d{6,}$') {
-				$CustomIDs += $Part
-			} else {
-				$IndexParts += $Part
-			}
-		}
+		$Parts = @(Split-SelectionParts -Selection $Selection)
+		$CustomIDs = @($Parts -match '^\d{6,}$')
+		$IndexParts = @($Parts -notmatch '^\d{6,}$')
 		
 		# Преобразование порядковых номеров в ID версий из таблицы:
-		$SelectedIDs = @()
+		$SelectedIndices = @()
 		if ($IndexParts.Count -gt 0) {
 			$SelectedIndices = Parse-NumberSelection -Selection ($IndexParts -join ',') -MaxCount $MaxCount
-			if ($null -eq $SelectedIndices) {
-				Show-Error "ErrorInvalidInput"
-				Separator
-				continue
-			}
-			
-			foreach ($Index in $SelectedIndices) {
-				$SelectedIDs += [string]$VersionMapping[$Index - 1].ID
-			}
 		}
 		
-		# Добавление ID версий и удаление дублей:
-		$SelectedIDs = @(($SelectedIDs + $CustomIDs) | Select-Object -Unique)
-		
-		if ($SelectedIDs.Count -eq 0) {
-			Show-Error "ErrorInvalidInput"
-			Separator
-			continue
+		if ($null -ne $SelectedIndices) {
+			# Добавление ID версий и удаление дублей:
+			$TableIDs = @(foreach ($Index in $SelectedIndices) { [string]$VersionMapping[$Index - 1].ID })
+			$SelectedIDs = @($TableIDs + $CustomIDs | Select-Object -Unique)
+			if ($SelectedIDs.Count -gt 0) { return $SelectedIDs }
 		}
 		
-		return $SelectedIDs
+		Show-Error "ErrorInvalidInput"
+		Separator
 	}
 }
 
@@ -2249,12 +2174,11 @@ function Get-AppReference {
 	
 	# Приоритет использования ID:
 	if (![string]::IsNullOrWhiteSpace($AppID)) {
-		if (Test-NumericInput -InputValue $AppID) { return @("-i", $AppID) }
-		
-		return @()
+		if ($AppID -match '^\d+$') { return @("-i", $AppID) }
+		Show-Error "ErrorInvalidInput"
+	} elseif ($BundleID -match '^[A-Za-z0-9._-]+$') {
+		return @("-b", $BundleID)
 	}
-	
-	if ($BundleID -match '^[A-Za-z0-9._-]+$') { return @("-b", $BundleID) }
 	
 	return @()
 }
@@ -2277,6 +2201,7 @@ function IPA-Download {
 	} else {
 		Invoke-ipatool download @AppRef --purchase
 	}
+	if ($LASTEXITCODE -eq 0) { $script:SuccessCount++ }
 	Move-IPA-Files -AppID $AppID -AppName $AppName
 }
 
@@ -2307,7 +2232,7 @@ function IPA-Select-Versions {
 	}
 	
 	# Извлечение всех версий:
-	$RawVersions = [regex]::Matches($RawOutput, '(?<=")\d+(?=")') | ForEach-Object { $_.Value }
+	$RawVersions = @([regex]::Matches($RawOutput, '(?<=")\d+(?=")') | ForEach-Object { $_.Value })
 	
 	# Вывод ошибки, если версии приложения не найдены:
 	if ($RawVersions.Count -eq 0) {
@@ -2315,19 +2240,14 @@ function IPA-Select-Versions {
 		return
 	}
 	
-	$VersionList = New-Object System.Collections.Generic.List[object]
-	$Counter = 1
-	foreach ($VersionID in $RawVersions) {
-		$VersionList.Add([PSCustomObject]@{
-			Num = $Counter
-			ID = $VersionID
-		})
-		$Counter++
-	}
-	$VersionMapping = $VersionList.ToArray()
+	$VersionMapping = @(
+		for ($i = 0; $i -lt $RawVersions.Count; $i++) {
+			[PSCustomObject]@{ Num = $i + 1; ID = $RawVersions[$i] }
+		}
+	)
 	
 	Separator
-	Out-Table -Data @($VersionMapping) -Headers (Get-Lang "HeaderNum"), (Get-Lang "HeaderVersionID") -Properties "Num", "ID"
+	Out-Table -Data $VersionMapping -Headers (Get-Lang "HeaderNum"), (Get-Lang "HeaderVersionID") -Properties "Num", "ID"
 	Separator
 	
 	# Запрос порядковых номеров или ID версий для вычисления и вывода версий:
@@ -2339,48 +2259,44 @@ function IPA-Select-Versions {
 		return
 	}
 	
-	$DetailedMapping = @()
-	$DetailCounter = 1
-	
 	Separator
 	Write-Host (Get-Lang "VersionsListLoad")
 	
 	# Запрос метаданных для выбранных ID пулом процессов:
+	$VersionIDs = @($PreSelectedIDs)
 	$MetadataArguments = New-Object System.Collections.Generic.List[object]
-	foreach ($VersionID in $PreSelectedIDs) {
+	foreach ($VersionID in $VersionIDs) {
 		$MetadataArguments.Add(@("get-version-metadata") + $AppRef + @("--external-version-id", [string]$VersionID))
 	}
 	$MetadataResults = @(Invoke-ipatoolParallel -ArgumentSets $MetadataArguments.ToArray())
 	
-	foreach ($VersionID in $PreSelectedIDs) {
-		$MetadataResult = $MetadataResults[$DetailCounter - 1]
-		$MetaText = $MetadataResult.Output
-		
-		# Повторный последовательный запрос при ошибке параллельного запуска:
-		if ($MetadataResult.ExitCode -ne 0 -and $MetaText -notmatch 'displayVersion=') {
-			$MetaText = (Invoke-ipatool get-version-metadata @AppRef --external-version-id $VersionID | Out-String)
+	$DetailedMapping = @(
+		for ($i = 0; $i -lt $VersionIDs.Count; $i++) {
+			# Удаление ANSI-кодов из метаданных версии:
+			$MetaText = $script:reANSI.Replace($MetadataResults[$i].Output, '')
+			
+			# Повторный последовательный запрос при ошибке параллельного запуска:
+			if ($MetadataResults[$i].ExitCode -ne 0 -and $MetaText -notmatch 'displayVersion=') {
+				$MetaText = $script:reANSI.Replace((Invoke-ipatool get-version-metadata @AppRef --external-version-id $VersionIDs[$i] | Out-String), '')
+			}
+			
+			$DisplayVersion = if ($MetaText -match 'displayVersion=([^\s,]+)') { $Matches[1] } else { "NA" }
+			
+			# Дата выхода версии из значения releaseDate:
+			$ReleaseDate = if ($MetaText -match 'releaseDate=([^\s,]+)') { $Matches[1] } else { "NA" }
+			
+			# Минимальная версия iOS из значения minimumOSVersion:
+			$MinOSVersion = if ($MetaText -match 'minimumOSVersion=([^\s,]+)') { $Matches[1] } else { "NA" }
+			
+			[PSCustomObject]@{
+				Index = $i + 1
+				ID = $VersionIDs[$i]
+				Version = $DisplayVersion
+				ReleaseDate = Convert-DateText -DateText $ReleaseDate
+				MinOS = $MinOSVersion
+			}
 		}
-		
-		$DisplayVersion = if ($MetaText -match 'displayVersion=([^\s,]+)') { $Matches[1] } else { "NA" }
-		$DisplayVersion = $script:reANSI.Replace($DisplayVersion, '')
-		
-		# Дата выхода версии из значения releaseDate:
-		$ReleaseDate = if ($MetaText -match 'releaseDate=([^\s,]+)') { $Matches[1] } else { "NA" }
-		$ReleaseDate = Convert-DateText -DateText ($script:reANSI.Replace($ReleaseDate, ''))
-		
-		# Минимальная версия iOS из значения minimumOSVersion:
-		$MinOSVersion = if ($MetaText -match 'minimumOSVersion=([^\s,]+)') { $Matches[1] } else { "NA" }
-		$MinOSVersion = $script:reANSI.Replace($MinOSVersion, '')
-		
-		$DetailedMapping += [PSCustomObject]@{
-			Index = $DetailCounter
-			ID = $VersionID
-			Version = $DisplayVersion
-			ReleaseDate = $ReleaseDate
-			MinOS = $MinOSVersion
-		}
-		$DetailCounter++
-	}
+	)
 	
 	Separator
 	Write-Host (Get-Lang "SelectedVersionsList")
@@ -2441,6 +2357,7 @@ function IPA-Download-With-Version {
 		Write-Host "$VersionsCurrent/$VersionsTotal $(Get-Lang 'SelectedVersion') $($SelectedToDownload.Version)"
 		$FinalID = $SelectedToDownload.ID
 		Invoke-ipatool download @AppRef --external-version-id $FinalID
+		if ($LASTEXITCODE -eq 0) { $script:SuccessCount++ }
 		Move-IPA-Files -AppID $AppID -AppName $AppName
 	}
 }
@@ -2465,6 +2382,7 @@ function Invoke-AppAction {
 	switch ($Action) {
 		"Purchase" {
 			Invoke-ipatool purchase -i $AppID
+			if ($LASTEXITCODE -eq 0) { $script:SuccessCount++ }
 			Save-Purchased-App -AppID $AppID -AppNameOnly $AppName
 		}
 		"Download" {
@@ -2559,28 +2477,40 @@ function Invoke-AccountsBatch {
 		}
 	}
 	
+	# Вывод количества выбранных приложений или файлов:
+	$Operation = if ($Action -eq "Purchase") { "Purchase" } else { "Download" }
+	$SelectedCount = if ($Action -eq "DownloadVersion") {
+		@($Apps | ForEach-Object { $script:VersionSelections["$($_.ID)|$($_.BundleID)"].Versions } | Where-Object { $_ }).Count
+	} else {
+		@($Apps).Count
+	}
+	Separator
+	Write-Host ((Get-Lang "SelectedCount") -f (Get-CountText -Count $SelectedCount -Operation $Operation))
+	
+	$SuccessTotal = 0
+	
 	try {
 		foreach ($Account in $AccountsToProcess) {
 			# Переход на другой аккаунт:
 			if ($Account -ne $script:CurrentAppleAccount) {
 				Switch-AppleAccount -Account $Account
-				
-				# Сохранение названия аккаунта при неудачной попытке получения его данных:
-				if ($script:CurrentAppleAccount -eq "UnknownAccount") {
-					$script:CurrentAppleAccount = $Account
-				}
 			}
 			
 			# Вывод данных текущего аккаунта:
 			Show-AuthData
 			
+			$script:SuccessCount = 0
+			
 			# Пропуск аккаунта при неудачной проверке авторизации:
 			if (-not $script:AuthSuccess) {
 				Show-Error "ErrorAuthCheck"
-				continue
+			} else {
+				Invoke-AppsBatch -Apps $Apps -Action $Action
 			}
 			
-			Invoke-AppsBatch -Apps $Apps -Action $Action
+			# Вывод итогов операций аккаунта:
+			Show-OperationResult -Operation $Operation -Success $script:SuccessCount -Total $SelectedCount
+			$SuccessTotal += $script:SuccessCount
 		}
 	}
 	finally {
@@ -2588,6 +2518,12 @@ function Invoke-AccountsBatch {
 		if ($script:CurrentAppleAccount -ne $OriginalAccount) {
 			Switch-AppleAccount -Account $OriginalAccount
 		}
+	}
+	
+	# Вывод подсказки об установке после успешной загрузки:
+	if ($Operation -eq "Download" -and $SuccessTotal -gt 0) {
+		if ($AccountsToProcess.Count -gt 1) { Separator }
+		Write-Host (Get-Lang "InstallHint")
 	}
 }
 
@@ -2688,19 +2624,16 @@ function Search-Apps {
 		
 		# Определение ввода ID приложения из 6 и более цифр:
 		if ($AllIDs) {
-			$IDApps = @()
-			
 			# Исключение повторно введенных ID:
-			foreach ($ID in @($ParsedInputs | ForEach-Object { $_.ID } | Select-Object -Unique)) {
-				$AppNames = Resolve-AppDisplayName -AppID $ID
-				$IDApps += [PSCustomObject]@{
+			return @(foreach ($ID in @($ParsedInputs | ForEach-Object { $_.ID } | Select-Object -Unique)) {
+				$RepoName = Get-Repo-AppName -AppID $ID
+				
+				[PSCustomObject]@{
 					ID = $ID
-					Name = $AppNames.Final
-					Display = $AppNames.Display
+					Name = if ($RepoName) { $RepoName } else { "Unknown" }
+					Display = if ($RepoName) { $RepoName } else { $ID }
 				}
-			}
-			
-			return $IDApps
+			})
 		}
 		
 		# Инициализация списка из Files/AppsList.txt:
@@ -2729,24 +2662,23 @@ function Search-Apps {
 		
 		# Поиск в App Store:
 		$SearchTerm = (($AppName -replace '["\\]', ' ') -replace '\s{2,}', ' ').Trim()
-		$SearchOutput = ""
 		if ($SearchTerm -ne "") {
 			$SearchOutput = Invoke-ipatool search $SearchTerm --limit 10 --format json --non-interactive | Out-String
-		}
-		
-		if ($SearchTerm -ne "" -and $LASTEXITCODE -eq 0 -and ![string]::IsNullOrWhiteSpace($SearchOutput)) {
-			try {
-				$SearchResult = $SearchOutput | ConvertFrom-Json
-				
-				if ($SearchResult.apps) {
-					foreach ($Item in @($SearchResult.apps)) {
-						$FoundApps.Add([PSCustomObject]@{
-							Name = ConvertTo-Account-AppName -Name ([string]$Item.Name)
-							ID = $Item.ID
-						})
+			
+			if ($LASTEXITCODE -eq 0 -and ![string]::IsNullOrWhiteSpace($SearchOutput)) {
+				try {
+					$SearchResult = $SearchOutput | ConvertFrom-Json
+					
+					if ($SearchResult.apps) {
+						foreach ($Item in @($SearchResult.apps)) {
+							$FoundApps.Add([PSCustomObject]@{
+								Name = ConvertTo-Account-AppName -Name ([string]$Item.Name)
+								ID = $Item.ID
+							})
+						}
 					}
-				}
-			} catch { }
+				} catch { }
+			}
 		}
 		
 		# Удаление дублей приложений по ID:
@@ -2783,19 +2715,15 @@ function Search-Apps {
 		# Ввод 0: возврат в главное меню:
 		if ($null -eq $Indices) { return $null }
 		
-		$SelectedApps = @()
-		
-		foreach ($Index in $Indices) {
+		return @(foreach ($Index in $Indices) {
 			$SelectedApp = $FoundApps[$Index - 1]
 			
-			$SelectedApps += [PSCustomObject]@{
+			[PSCustomObject]@{
 				ID = $SelectedApp.ID
 				Name = $SelectedApp.Name
 				Display = $SelectedApp.Name
 			}
-		}
-		
-		return $SelectedApps
+		})
 	}
 }
 
@@ -2805,24 +2733,12 @@ function Get-Apps-From-List {
 		[string]$ListMode
 	)
 	
-	$MenuTitle = Get-Lang 'ListMenuTitle'
-	
 	if ($ListMode -eq "Purchase") {
-		$MenuItems = @(
-			(Get-Lang 'PopularAppsListMenu')
-			(Get-Lang 'NotPurchasedAppsListMenu')
-			(Get-Lang 'CustomAppsListMenu')
-		)
+		$ListKeys = @('PopularAppsListMenu', 'NotPurchasedAppsListMenu', 'CustomAppsListMenu')
 		$PromptKey = 'AskAppNumPurchase'
 		$HintKey = 'BatchHintPurchase'
 	} else {
-		$MenuItems = @(
-			(Get-Lang 'PopularAppsListMenu')
-			(Get-Lang 'AccountAppsListMenu')
-			(Get-Lang 'DeviceAppsListMenu')
-			(Get-Lang 'PlaceholderAppsListMenu')
-			(Get-Lang 'CustomAppsListMenu5')
-		)
+		$ListKeys = @('PopularAppsListMenu', 'AccountAppsListMenu', 'DeviceAppsListMenu', 'PlaceholderAppsListMenu', 'CustomAppsListMenu5')
 		$PromptKey = 'AskAppNumDownload'
 		$HintKey = 'BatchHintDownload'
 	}
@@ -2832,24 +2748,25 @@ function Get-Apps-From-List {
 	if ($ListMode -eq "Download") {
 		$CustomIOSMap = Read-CustomIOSVersionMap
 		if (@($CustomIOSMap.IOSVersions).Count -gt 0) {
-			$MenuItems += (Get-Lang 'CustomIOSListMenu')
+			$ListKeys += 'CustomIOSListMenu'
 		}
 	}
 	
-	$MenuText = (@("$MenuTitle $(Get-Lang 'CancelStep')") + $MenuItems) -join "`n"
+	$MenuText = Format-MenuText -Title "$(Get-Lang 'ListMenuTitle') $(Get-Lang 'CancelStep')" -Items @($ListKeys | ForEach-Object { Get-Lang $_ })
 	
 	while ($true) {
 		# Меню выбора списка приложений:
-		$ListChoice = Read-MenuChoice -MenuText "$MenuText`n" -OptionsCount $MenuItems.Count -AllowCancel
+		$ListChoice = Read-MenuChoice -MenuText $MenuText -OptionsCount $ListKeys.Count -AllowCancel
 		if ($ListChoice -eq '0') { return $null }
+		$ListKey = $ListKeys[[int]$ListChoice - 1]
 		
 		$AppItems = @()
-		$ShowPurchaseDate = $false
-		$ShowDeviceApps = $false
 		$CustomIOSMajor = $null
+		$ExtraHeaders = @()
+		$ExtraProperties = @()
 		
 		# 1. Список популярных приложений и 2. Список популярных приложений, не приобретенных скриптом:
-		if ($ListChoice -eq '1' -or ($ListMode -eq "Purchase" -and $ListChoice -eq '2')) {
+		if ($ListKey -eq 'PopularAppsListMenu' -or $ListKey -eq 'NotPurchasedAppsListMenu') {
 			Initialize-Repo-List
 			if ($script:RepoParsedList.Count -eq 0) {
 				Show-Error "ErrorAppsListLoad"
@@ -2860,14 +2777,14 @@ function Get-Apps-From-List {
 			$AppItems = @($script:RepoParsedList)
 			
 			# Исключение приложений, приобретенных скриптом на текущем аккаунте:
-			if ($ListChoice -eq '2') {
+			if ($ListKey -eq 'NotPurchasedAppsListMenu') {
 				$PurchasedIDs = Get-PurchasedAppIDs
 				$AppItems = @($AppItems | Where-Object { $_.ID -and -not $PurchasedIDs.ContainsKey([string]$_.ID) })
 			}
 		}
 		
 		# 2. Список приложений из истории покупок аккаунта Apple (Files/AppsListAccount.txt):
-		elseif ($ListMode -ne "Purchase" -and $ListChoice -eq '2') {
+		elseif ($ListKey -eq 'AccountAppsListMenu') {
 			$AccountResult = Get-Account-Apps
 			if (!$AccountResult.Success) {
 				Separator
@@ -2875,12 +2792,13 @@ function Get-Apps-From-List {
 			}
 			
 			$AppItems = @($AccountResult.Apps)
-			$ShowPurchaseDate = $true
+			$ExtraHeaders = @('HeaderKind', 'HeaderPurchaseDate')
+			$ExtraProperties = @('Kind', 'PurchaseDate')
 		}
 		
 		# 3. Список приложений, установленных на устройстве и 4. Список сгруженных приложений, установленных на устройстве:
-		elseif ($ListMode -ne "Purchase" -and ($ListChoice -eq '3' -or $ListChoice -eq '4')) {
-			$DeviceResult = Get-DeviceApps -OnlyPlaceholders:($ListChoice -eq '4')
+		elseif ($ListKey -eq 'DeviceAppsListMenu' -or $ListKey -eq 'PlaceholderAppsListMenu') {
+			$DeviceResult = Get-DeviceApps -OnlyPlaceholders:($ListKey -eq 'PlaceholderAppsListMenu')
 			if ($DeviceResult.Status -eq "Cancel") { return $null }
 			if ($DeviceResult.Status -ne "Ok") {
 				Separator
@@ -2888,28 +2806,30 @@ function Get-Apps-From-List {
 			}
 			
 			$AppItems = @($DeviceResult.Apps)
-			$ShowDeviceApps = $true
+			$ExtraHeaders = @('HeaderVersion', 'HeaderBundleID')
+			$ExtraProperties = @('Version', 'BundleID')
 		}
 		
 		# 3/5. Пользовательский список приложений (Files/AppsListCustom.txt):
-		elseif (($ListMode -eq "Purchase" -and $ListChoice -eq '3') -or ($ListMode -ne "Purchase" -and $ListChoice -eq '5')) {
-			$CustomList = @(Get-Custom-List)
-			if ($CustomList.Count -eq 0) {
+		elseif ($ListKey -like 'CustomAppsListMenu*') {
+			$AppItems = @(Get-Custom-List)
+			if ($AppItems.Count -eq 0) {
 				Show-Error "ErrorAppsListCustomEmpty"
 				Separator
 				continue
 			}
-			$AppItems = @($CustomList)
 		}
 		
 		# 6. Список версий приложений для определенной iOS:
-		elseif ($ListMode -eq "Download" -and $ListChoice -eq '6') {
+		else {
 			Separator
 			$CustomIOSMajor = Read-CustomIOSVersion -IOSVersions $CustomIOSMap.IOSVersions
 			if ($null -eq $CustomIOSMajor) { return $null }
 			
 			# Отбор приложений с ID версии для выбранной iOS:
 			$AppItems = @(Get-Custom-List | Where-Object { $CustomIOSMap.VersionsByID.ContainsKey([string]$_.ID) -and $CustomIOSMap.VersionsByID[[string]$_.ID].ContainsKey($CustomIOSMajor) })
+			$ExtraHeaders = @('HeaderVersionID')
+			$ExtraProperties = @('ExternalVersionID')
 		}
 		
 		if ($AppItems.Count -eq 0) {
@@ -2921,53 +2841,44 @@ function Get-Apps-From-List {
 		# Подготовка строк таблицы:
 		$TableData = @(
 			for ($i = 0; $i -lt $AppItems.Count; $i++) {
-				$DisplayName = [string]$AppItems[$i].Name
-				$SavedEVID = if ($null -ne $CustomIOSMajor) { [string]$CustomIOSMap.VersionsByID[[string]$AppItems[$i].ID][$CustomIOSMajor] } else { '' }
+				$App = $AppItems[$i]
 				
 				[PSCustomObject]@{
 					Num = $i + 1
-					Name = [string]$AppItems[$i].Name
-					DisplayName = Get-ShortText -Text $DisplayName
-					ID = [string]$AppItems[$i].ID
-					BundleID = [string]$AppItems[$i].BundleID
-					Version = [string]$AppItems[$i].Version
-					Kind = [string]$AppItems[$i].Kind
-					PurchaseDate = [string]$AppItems[$i].PurchaseDate
-					ExternalVersionID = $SavedEVID
+					Name = [string]$App.Name
+					DisplayName = Get-ShortText -Text ([string]$App.Name)
+					ID = [string]$App.ID
+					BundleID = [string]$App.BundleID
+					Version = [string]$App.Version
+					Kind = [string]$App.Kind
+					PurchaseDate = [string]$App.PurchaseDate
+					ExternalVersionID = if ($null -ne $CustomIOSMajor) { [string]$CustomIOSMap.VersionsByID[[string]$App.ID][$CustomIOSMajor] } else { '' }
 				}
 			}
 		)
 		
 		Separator
-		if ($ShowPurchaseDate) {
-			Out-Table -Data $TableData -Headers (Get-Lang "HeaderNum"), (Get-Lang "HeaderAppName"), (Get-Lang "HeaderAppID"), (Get-Lang "HeaderKind"), (Get-Lang "HeaderPurchaseDate") -Properties "Num", "DisplayName", "ID", "Kind", "PurchaseDate"
-		} elseif ($ShowDeviceApps) {
-			Out-Table -Data $TableData -Headers (Get-Lang "HeaderNum"), (Get-Lang "HeaderAppName"), (Get-Lang "HeaderAppID"), (Get-Lang "HeaderVersion"), (Get-Lang "HeaderBundleID") -Properties "Num", "DisplayName", "ID", "Version", "BundleID"
-		} elseif ($null -ne $CustomIOSMajor) {
-			Out-Table -Data $TableData -Headers (Get-Lang "HeaderNum"), (Get-Lang "HeaderAppName"), (Get-Lang "HeaderAppID"), (Get-Lang "HeaderVersionID") -Properties "Num", "DisplayName", "ID", "ExternalVersionID"
-		} else {
-			Out-Table -Data $TableData -Headers (Get-Lang "HeaderNum"), (Get-Lang "HeaderAppName"), (Get-Lang "HeaderAppID") -Properties "Num", "DisplayName", "ID"
-		}
+		$Headers = @(@('HeaderNum', 'HeaderAppName', 'HeaderAppID') + $ExtraHeaders | ForEach-Object { Get-Lang $_ })
+		Out-Table -Data $TableData -Headers $Headers -Properties (@('Num', 'DisplayName', 'ID') + $ExtraProperties)
 		Separator
 		
 		$SelectedIndices = Read-NumberSelection -PromptKey $PromptKey -MaxCount $TableData.Count -HintKey $HintKey
 		if ($null -eq $SelectedIndices) { return $null }
 		
-		$SelectedApps = @()
-		foreach ($Index in $SelectedIndices) {
+		return @(foreach ($Index in $SelectedIndices) {
 			$SelectedObject = $TableData[$Index - 1]
 			if (![string]::IsNullOrEmpty($SelectedObject.ID) -or ![string]::IsNullOrEmpty($SelectedObject.BundleID)) {
 				$SelectedAppName = [string]$SelectedObject.Name
 				
 				# Вывод названия приложения:
-				if ($ListMode -ne "Purchase" -and ($ListChoice -eq '2' -or $ListChoice -eq '3' -or $ListChoice -eq '4') -and ![string]::IsNullOrEmpty([string]$SelectedObject.ID)) {
-					$PreferredName = Get-Repo-AppName -AppID ([string]$SelectedObject.ID)
+				if ($ListKey -in @('AccountAppsListMenu', 'DeviceAppsListMenu', 'PlaceholderAppsListMenu') -and ![string]::IsNullOrEmpty($SelectedObject.ID)) {
+					$PreferredName = Get-Repo-AppName -AppID $SelectedObject.ID
 					if (![string]::IsNullOrWhiteSpace($PreferredName)) {
 						$SelectedAppName = $PreferredName
 					}
 				}
 				
-				$SelectedApps += [PSCustomObject]@{
+				[PSCustomObject]@{
 					ID = $SelectedObject.ID
 					BundleID = $SelectedObject.BundleID
 					Name = $SelectedAppName
@@ -2975,8 +2886,7 @@ function Get-Apps-From-List {
 					ExternalVersionID = [string]$SelectedObject.ExternalVersionID
 				}
 			}
-		}
-		return $SelectedApps
+		})
 	}
 }
 
@@ -3028,19 +2938,6 @@ function Check-RequiredFiles {
 	}
 }
 
-# Функция добавления папки с ipatool в PATH текущего процесса:
-function Update-PathFolder {
-	param ([string]$NewFolder)
-	
-	$PathSeparator = if ($IsWin) { ';' } else { ':' }
-	$PathEntries = $env:Path -split [regex]::Escape($PathSeparator)
-	
-	# Добавление папки с ipatool в PATH:
-	if ($NewFolder -notin $PathEntries) {
-		$env:Path = $env:Path + $PathSeparator + $NewFolder
-	}
-}
-
 # Функция получения списка файлов в папке с ipatool:
 function Get-BinaryFiles {
 	param ([string]$FolderPath)
@@ -3073,13 +2970,10 @@ function Find-BinaryFile {
 function Set-ipatoolBinaryPaths {
 	param ([string]$FolderPath)
 	
-	# Маска имен файлов:
-	$FileMask = if ($IsWin) { "*.exe" } else { "*" }
-	
-	$ipatoolFile = Find-BinaryFile -FolderPath $FolderPath -Mask "ipatool$FileMask"
-	$ideviceinstallerFile = Find-BinaryFile -FolderPath $FolderPath -Mask "ideviceinstaller$FileMask"
-	$ideviceidFile = Find-BinaryFile -FolderPath $FolderPath -Mask "idevice_id$FileMask"
-	$ideviceinfoFile = Find-BinaryFile -FolderPath $FolderPath -Mask "ideviceinfo$FileMask"
+	$ipatoolFile = Find-BinaryFile -FolderPath $FolderPath -Mask "ipatool$ExecutableMask"
+	$ideviceinstallerFile = Find-BinaryFile -FolderPath $FolderPath -Mask "ideviceinstaller$ExecutableMask"
+	$ideviceidFile = Find-BinaryFile -FolderPath $FolderPath -Mask "idevice_id$ExecutableMask"
+	$ideviceinfoFile = Find-BinaryFile -FolderPath $FolderPath -Mask "ideviceinfo$ExecutableMask"
 	
 	if ($ipatoolFile) { $script:ipatoolFilePath = $ipatoolFile.FullName }
 	if ($ideviceinstallerFile) { $script:ideviceinstallerFilePath = $ideviceinstallerFile.FullName }
@@ -3088,7 +2982,7 @@ function Set-ipatoolBinaryPaths {
 	
 	if ($IsWin) {
 		# Добавление папки с ipatool в PATH текущего процесса:
-		Update-PathFolder -NewFolder $FolderPath
+		if (($env:Path -split ';') -notcontains $FolderPath) { $env:Path += ";$FolderPath" }
 	} elseif ($IsMac -or $IsLin) {
 		# Снятие карантина на macOS:
 		if ($IsMac) {
@@ -3117,15 +3011,12 @@ function Get-MissingBinaryFiles {
 	
 	$MissingFiles = @()
 	
-	# Маска имен исполняемых файлов:
-	$FileMask = if ($IsWin) { "*.exe" } else { "*" }
-	
 	# Список необходимых файлов:
 	$RequiredPatterns = @(
-		"idevice_id$FileMask",
-		"ideviceinfo$FileMask",
-		"ideviceinstaller$FileMask",
-		"ipatool$FileMask",
+		"idevice_id$ExecutableMask",
+		"ideviceinfo$ExecutableMask",
+		"ideviceinstaller$ExecutableMask",
+		"ipatool$ExecutableMask",
 		"libimobiledevice-1.0*",
 		"libplist-2.0*"
 	)
@@ -3164,9 +3055,6 @@ function Get-NetworkArgs {
 function Get-ConnectedDevices {
 	$Devices = @()
 	
-	# Путь к ideviceinfo:
-	$ideviceinfoFilePath = $script:ideviceinfoFilePath
-	
 	# Поиск устройств, подключенных по USB и по Wi-Fi:
 	foreach ($ConnectionType in @("USB", "Wi-Fi")) {
 		$NetworkArgs = @(Get-NetworkArgs -Connection $ConnectionType)
@@ -3177,7 +3065,6 @@ function Get-ConnectedDevices {
 			$UDID = "$UDID".Trim()
 			
 			# Пропуск пустых строк и строк, не похожих на UDID:
-			if ([string]::IsNullOrWhiteSpace($UDID)) { continue }
 			if ($UDID -notmatch '^[0-9A-Fa-f][0-9A-Fa-f-]{7,}$') { continue }
 			
 			# Пропуск устройства, уже найденного по USB:
@@ -3186,11 +3073,9 @@ function Get-ConnectedDevices {
 			# Получение имени устройства и версии iOS одним вызовом ideviceinfo:
 			$DeviceName = ""
 			$DeviceVersion = "?"
-			if ($ideviceinfoFilePath) {
-				$InfoOutput = (& "$ideviceinfoFilePath" @NetworkArgs -u $UDID 2>$null | Out-String)
-				if ($InfoOutput -match '(?m)^DeviceName:[ \t]*([^\r\n]*?)[ \t]*\r?$') { $DeviceName = $Matches[1] }
-				if ($InfoOutput -match '(?m)^ProductVersion:[ \t]*(\d+(?:\.\d+)+)[ \t]*\r?$') { $DeviceVersion = $Matches[1] }
-			}
+			$InfoOutput = (& "$script:ideviceinfoFilePath" @NetworkArgs -u $UDID 2>$null | Out-String)
+			if ($InfoOutput -match '(?m)^DeviceName:[ \t]*([^\r\n]*?)[ \t]*\r?$') { $DeviceName = $Matches[1] }
+			if ($InfoOutput -match '(?m)^ProductVersion:[ \t]*(\d+(?:\.\d+)+)[ \t]*\r?$') { $DeviceVersion = $Matches[1] }
 			
 			# Получение имени устройства через idevice_id при его отсутствии в выводе ideviceinfo:
 			if ([string]::IsNullOrWhiteSpace($DeviceName)) {
@@ -3633,58 +3518,70 @@ function Install-Apps {
 			return
 		}
 		
+		# Вывод количества выбранных приложений:
+		$SelectedCount = @($SelectedIndices).Count
+		Separator
+		Write-Host ((Get-Lang "SelectedCount") -f (Get-CountText -Count $SelectedCount -Operation "Install"))
+		
 		$InstallFailed = $false
 		
-		foreach ($Index in $SelectedIndices) {
-			$SelectedFile = $ipaFiles[$Index - 1]
+		foreach ($DeviceIndex in $SelectedDeviceIndices) {
+			$Device = $Devices[$DeviceIndex - 1]
+			$DeviceUDID = $Device.UDID
+			$DeviceVersion = ConvertTo-iOSVersion $Device.iOSVersion
+			$InstalledCount = 0
 			
-			# Минимальная версия iOS приложения:
-			$FileMeta = Get-IPA-Metadata -ipaPath $SelectedFile.FullName
-			$RequiredVersion = if ($FileMeta) { ConvertTo-iOSVersion $FileMeta.MinIOS } else { $null }
+			# Аргументы для взаимодействия с устройством по виду подключения:
+			$NetworkArgs = @(Get-NetworkArgs -Connection $Device.Connection)
 			
-			# Установка приложения:
 			Separator
-			Write-Host "$(Get-Lang 'InstallApp') $($SelectedFile.Name)"
+			Write-Host "$(Get-Lang 'InstallDevice') $($Device.Name)"
 			
-			try {
-				# Копирование приложения во временный файл:
-				Copy-Item -LiteralPath $SelectedFile.FullName -Destination $TempipaFilePath -Force
+			foreach ($Index in $SelectedIndices) {
+				$SelectedFile = $ipaFiles[$Index - 1]
 				
-				foreach ($DeviceIndex in $SelectedDeviceIndices) {
-					$Device = $Devices[$DeviceIndex - 1]
-					$DeviceUDID = $Device.UDID
+				# Минимальная версия iOS приложения:
+				$FileMeta = Get-IPA-Metadata -ipaPath $SelectedFile.FullName
+				$RequiredVersion = if ($FileMeta) { ConvertTo-iOSVersion $FileMeta.MinIOS } else { $null }
+				
+				# Установка приложения:
+				Separator
+				Write-Host "$(Get-Lang 'InstallApp') $($SelectedFile.Name)"
+				Separator
+				
+				# Проверка минимальной версии iOS перед установкой:
+				if ($RequiredVersion -and $DeviceVersion -and $DeviceVersion -lt $RequiredVersion) {
+					Write-Host ((Get-Lang 'ErrorDeviceOSVersionTooLow') -f $Device.iOSVersion, $FileMeta.MinIOS) -ForegroundColor DarkRed
+					continue
+				}
+				
+				try {
+					# Копирование приложения во временный файл:
+					Copy-Item -LiteralPath $SelectedFile.FullName -Destination $TempipaFilePath -Force
 					
-					# Аргументы для взаимодействия с устройством по виду подключения:
-					$NetworkArgs = @(Get-NetworkArgs -Connection $Device.Connection)
-					
-					Separator
-					Write-Host "$(Get-Lang 'InstallDevice') $($Device.Name)"
-					Separator
-					
-					# Проверка минимальной версии iOS перед установкой:
-					$DeviceVersion = ConvertTo-iOSVersion $Device.iOSVersion
-					if ($RequiredVersion -and $DeviceVersion -and $DeviceVersion -lt $RequiredVersion) {
-						Write-Host ((Get-Lang 'ErrorDeviceOSVersionTooLow') -f $Device.iOSVersion, $FileMeta.MinIOS) -ForegroundColor DarkRed
-						$InstallFailed = $true
-						continue
-					}
-					
+					# Код ошибки на случай сбоя запуска ideviceinstaller:
+					$global:LASTEXITCODE = 1
 					& "$script:ideviceinstallerFilePath" @NetworkArgs --udid $DeviceUDID install $TempipaFilePath
 					
 					if ($LASTEXITCODE -ne 0) {
 						& "$script:ideviceinstallerFilePath" @NetworkArgs --udid $DeviceUDID upgrade $TempipaFilePath
-						
-						if ($LASTEXITCODE -ne 0) {
-							Show-Error "ErrorInstallipa"
-							$InstallFailed = $true
-						}
+					}
+					
+					if ($LASTEXITCODE -eq 0) {
+						$InstalledCount++
+					} else {
+						Show-Error "ErrorInstallipa"
 					}
 				}
+				# Удаление временного файла приложения:
+				finally {
+					Remove-Item -LiteralPath $TempipaFilePath -Force -ErrorAction SilentlyContinue
+				}
 			}
-			# Удаление временного файла приложения:
-			finally {
-				Remove-Item -LiteralPath $TempipaFilePath -Force -ErrorAction SilentlyContinue
-			}
+			
+			# Вывод итогов установки на устройство:
+			Show-OperationResult -Operation "Install" -Success $InstalledCount -Total $SelectedCount
+			if ($InstalledCount -lt $SelectedCount) { $InstallFailed = $true }
 		}
 		
 		# Возврат к выбору устройств при ошибке установки:
@@ -3696,7 +3593,26 @@ function Install-Apps {
 	}
 }
 
-# Функция открытия ссылки в браузере:
+# Функция очистки папки Apps с подтверждением:
+function Clear-AppsFolder {
+	Separator
+	$ConfirmMenu = Format-MenuText -Title (Get-Lang 'ConfirmTitle') -Items @((Get-Lang 'Menu1Yes'), (Get-Lang 'Menu2No'))
+	if ((Read-MenuChoice -MenuText $ConfirmMenu -OptionsCount 2) -ne '1') { return }
+	
+	# Удаление всех файлов и папок из папки Apps:
+	Get-ChildItem -LiteralPath $AppsFolderPath -Force -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+	
+	# Проверка результата очистки:
+	if (@(Get-ChildItem -LiteralPath $AppsFolderPath -Force -ErrorAction SilentlyContinue).Count -gt 0) {
+		Show-Error "ErrorAppsFolderClear"
+		return
+	}
+	
+	Separator
+	Write-Host (Get-Lang "AppsCleared")
+}
+
+# Функция открытия ссылки в браузере с выводом ссылки при ошибке:
 function Open-Url {
 	param (
 		[string]$Url
@@ -3711,20 +3627,20 @@ function Open-Url {
 			Start-Process -FilePath "xdg-open" -ArgumentList $Url -ErrorAction Stop
 		}
 		return $true
-	} catch { return $false }
+	} catch {
+		Show-Error "ErrorOpenUrl"
+		Separator
+		Write-Host (Get-Lang "Link") $Url
+		return $false
+	}
 }
 
 # Функция проверки обновлений:
 function Check-Update {
 	try {
 		# Результат запроса:
-		$LatestRelease = $null
 		$ReleaseBytes = Get-StartupResponse -Task $script:StartupRequests.Release
-		if ($null -ne $ReleaseBytes) {
-			try {
-				$LatestRelease = [System.Text.Encoding]::UTF8.GetString($ReleaseBytes) | ConvertFrom-Json
-			} catch { $LatestRelease = $null }
-		}
+		$LatestRelease = if ($null -ne $ReleaseBytes) { [System.Text.Encoding]::UTF8.GetString($ReleaseBytes) | ConvertFrom-Json }
 		
 		if (-not ($LatestRelease -and $LatestRelease.tag_name)) {
 			Show-Error "ErrorUpdateCheck"
@@ -3756,13 +3672,8 @@ function Check-Update {
 				# Ссылка на страницу релизов:
 				$ReleasesUrl = "https://github.com/kda2495/IPA_Downloader/releases"
 				
-				# Вывод ссылки при ошибке открытия в браузере:
-				if (-not (Open-Url $ReleasesUrl)) {
-					Show-Error "ErrorOpenUrl"
-					Separator
-					Write-Host (Get-Lang "Link") $ReleasesUrl
-					Separator
-				}
+				# Открытие страницы релизов с разделителем после ссылки при ошибке:
+				if (-not (Open-Url $ReleasesUrl)) { Separator }
 				exit
 			}
 		}
@@ -3776,19 +3687,16 @@ function Show-ModeBanner {
 	if ($script:WorkMode -eq "Installer") {
 		Write-Host "IPA_Installer $ScriptVersion"
 	} else {
-		$ipatoolFileName = if ($script:ipatoolFilePath) {
-			Split-Path -Leaf $script:ipatoolFilePath
-		} else {
-			$Filter = if ($IsWin) { "ipatool*.exe" } else { "ipatool*" }
-			$FoundFile = Find-BinaryFile -FolderPath $script:BinaryFolderPath -Mask $Filter
-			if ($FoundFile) { $FoundFile.Name } else { "ipatool" }
-		}
+		$ipatoolFile = Find-BinaryFile -FolderPath $script:BinaryFolderPath -Mask "ipatool$ExecutableMask"
+		$ipatoolFileName = if ($ipatoolFile) { $ipatoolFile.Name } else { "ipatool" }
 		
 		Write-Host "IPA_Downloader $ScriptVersion ($ipatoolFileName)"
 	}
 	
 	# Вывод сообщения с информацией о системе и используемой версии PowerShell:
-	Show-SystemInfo
+	Separator
+	Write-Host "$([System.Environment]::OSVersion)"
+	Write-Host "PowerShell $($PSVersionTable.PSVersion)"
 	
 	# Вывод сообщения об используемом прокси-сервере:
 	if ($script:SystemProxyUrl) {
@@ -3808,12 +3716,7 @@ function Open-TipJar {
 	# Ссылка на банку с чаевыми:
 	$TipJarUrl = "https://pay.cloudtips.ru/p/93c0b094"
 	
-	# Вывод ссылки при ошибке открытия в браузере:
-	if (-not (Open-Url $TipJarUrl)) {
-		Show-Error "ErrorOpenUrl"
-		Separator
-		Write-Host (Get-Lang "Link") $TipJarUrl
-	}
+	$null = Open-Url $TipJarUrl
 	
 	Separator
 	Write-Host (Get-Lang "TipJar")
@@ -3822,7 +3725,7 @@ function Open-TipJar {
 # Функция смены языка:
 function Switch-Language {
 	$script:CurrentLang = if ($script:CurrentLang -eq "RU") { "EN" } else { "RU" }
-	Set-Setting -Key "Language" -Value $script:CurrentLang
+	Set-Settings -Values @{ Language = $script:CurrentLang }
 	Separator
 	Write-Host (Get-Lang "LanguageChanged")
 }
@@ -3830,7 +3733,7 @@ function Switch-Language {
 # Функция включения/отключения режима разработчика:
 function Switch-DebugMode {
 	$script:IsDebugEnabled = -not $script:IsDebugEnabled
-	Set-Setting -Key "DebugEnabled" -Value $script:IsDebugEnabled
+	Set-Settings -Values @{ DebugEnabled = $script:IsDebugEnabled }
 	Separator
 	if ($script:IsDebugEnabled) {
 		Write-Host (Get-Lang "DebugEnabled")
@@ -3852,33 +3755,11 @@ function Invoke-SetupWizard {
 	$LanguageChoice = Read-MenuChoice -MenuText $LanguageMenu -OptionsCount 2
 	$script:CurrentLang = if ($LanguageChoice -eq '1') { "RU" } else { "EN" }
 	
-	# Сохранение выбранного языка:
-	Set-Setting -Key "Language" -Value $script:CurrentLang
-	
 	# Установка режима IPA_Downloader по умолчанию:
 	$script:WorkMode = "Downloader"
 	
 	# Сохранение глобальных переменных:
-	Set-Settings -Values ([ordered]@{
-		"Mode" = $script:WorkMode
-		"KeychainEnabled" = $script:KeychainEnabled
-		"BatchAllAccountsEnabled" = $script:BatchAllAccountsEnabled
-		"UpdateCheckEnabled" = $script:UpdateCheckEnabled
-		"IpatoolMaxParallel" = $script:IpatoolMaxParallel
-		"FinalAppNameID" = $script:FinalAppNameID
-		"FinalAppNameMinIOS" = $script:FinalAppNameMinIOS
-		"FinalAppNameAccount" = $script:FinalAppNameAccount
-	})
-}
-
-# Функция отображения текущей операционной системы и версии PowerShell:
-function Show-SystemInfo {
-	# Операционная система:
-	Separator
-	Write-Host "$OSVersion"
-	
-	# Версия PowerShell:
-	Write-Host "PowerShell $PSVersion"
+	Save-ScriptSettings
 }
 
 # Проверка наличия базовых папок:
@@ -3891,12 +3772,21 @@ foreach ($Dir in @($AppsFolderPath, $FilesFolderPath, $MainAppFolderPath)) {
 # Создание пустого файла Files/AppsListCustom.txt:
 Initialize-Custom-List-File
 
-# Удаление временных файлов при запуске:
-Get-ChildItem -LiteralPath $PSScriptRoot -Filter "*.ipa.*" -File -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
-Get-ChildItem -LiteralPath $PSScriptRoot -Filter "*.pkg.tmp.*" -File -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
-if (Test-Path -LiteralPath $AppsListTempPath) { Remove-Item -LiteralPath $AppsListTempPath -Force -ErrorAction SilentlyContinue }
-if (Test-Path -LiteralPath $WarningTempPath) { Remove-Item -LiteralPath $WarningTempPath -Force -ErrorAction SilentlyContinue }
-if (Test-Path -LiteralPath $TempipaFilePath) { Remove-Item -LiteralPath $TempipaFilePath -Force -ErrorAction SilentlyContinue }
+# Удаление временных файлов списков и установки:
+Remove-Item -LiteralPath $AppsListTempPath, $WarningTempPath, $TempipaFilePath -Force -ErrorAction SilentlyContinue
+
+# Удаление незавершенных загрузок в корне скрипта:
+foreach ($Item in @(Get-ChildItem -LiteralPath $PSScriptRoot -ErrorAction SilentlyContinue | Where-Object { $_.Name -like "*.ipa.tmp*" -or $_.Name -like "*.pkg.tmp*" })) {
+	$TempPaths = @($Item.FullName)
+	
+	# Добавление недописанного ipa рядом с временным файлом:
+	if ($Item.Name -match '^(.+\.ipa)\.tmp') { $TempPaths += Join-Path -Path $PSScriptRoot -ChildPath $Matches[1] }
+	
+	Remove-Item -LiteralPath $TempPaths -Recurse -Force -ErrorAction SilentlyContinue
+}
+
+# Перенос готовых ipa из корня скрипта в папку Apps:
+Get-ChildItem -LiteralPath $PSScriptRoot -Filter "*.ipa" -File -ErrorAction SilentlyContinue | Move-Item -Destination $AppsFolderPath -Force
 
 # Функция режима IPA_Installer:
 function Invoke-InstallerMode {
@@ -4037,6 +3927,9 @@ function Invoke-ipatool {
 			}
 		}
 		
+		# Код ошибки на случай сбоя запуска ipatool:
+		$global:LASTEXITCODE = 1
+		
 		# Запуск ipatool с переданными аргументами:
 		& "$script:ipatoolFilePath" @ipatoolArgs
 	} finally {
@@ -4088,10 +3981,7 @@ function ConvertTo-ProcessArgument {
 
 # Функция параллельного запуска ipatool с несколькими наборами аргументов:
 function Invoke-ipatoolParallel {
-	param (
-		[object[]]$ArgumentSets,
-		[int]$MaxParallel = $script:IpatoolMaxParallel
-	)
+	param ([object[]]$ArgumentSets)
 	
 	$Total = @($ArgumentSets).Count
 	
@@ -4107,7 +3997,6 @@ function Invoke-ipatoolParallel {
 	$ProxyVars = if ($IsWin) { @("HTTPS_PROXY", "HTTP_PROXY") } else { @("https_proxy", "http_proxy") }
 	Show-ProxyInfo -ProxyUrl $ProxyUrl
 	
-	$Limit = [Math]::Max($MaxParallel, 1)
 	$WorkingDirectory = (Get-Location -PSProvider FileSystem).ProviderPath
 	$Running = @{}
 	$NextIndex = 0
@@ -4115,7 +4004,7 @@ function Invoke-ipatoolParallel {
 	try {
 		while ($NextIndex -lt $Total -or $Running.Count -gt 0) {
 			# Запуск процессов до достижения лимита одновременных процессов:
-			while ($NextIndex -lt $Total -and $Running.Count -lt $Limit) {
+			while ($NextIndex -lt $Total -and $Running.Count -lt $script:IpatoolMaxParallel) {
 				$StartInfo = New-Object System.Diagnostics.ProcessStartInfo
 				$StartInfo.FileName = $script:ipatoolFilePath
 				$StartInfo.Arguments = (@(Get-ipatoolArguments -Arguments @($ArgumentSets[$NextIndex])) | ForEach-Object { ConvertTo-ProcessArgument -Value ([string]$_) }) -join " "
@@ -4179,8 +4068,6 @@ function Invoke-ipatoolParallel {
 
 # Функция инициализации keychain-passphrase:
 function Initialize-KeychainPassphrase {
-	$KeychainFilePath = Join-Path -Path $ipatoolHomePath -ChildPath "keychain-passphrase"
-	
 	# Формирование пустой keychain-passphrase на macOS, Linux или при $script:KeychainEnabled = $false:
 	$script:Kp = ""
 	
@@ -4206,21 +4093,25 @@ function Initialize-KeychainPassphrase {
 	}
 }
 
-# Функция проверки авторизации при запуске:
+# Функция проверки авторизации и восстановления сохраненного аккаунта при запуске:
 function Confirm-AppleAuthAtStartup {
 	# Проверка осуществленного входа с аккаунтом Apple:
 	if (Test-Path -LiteralPath $LoginFilePath) {
 		Get-Current-AppleAccount
+		if ($script:AuthSuccess) { return }
 		
-		# Проверка авторизации:
-		if (!$script:AuthSuccess) {
-			Resolve-AppleAuthProblem
-		}
+		# Удаление файлов авторизации нерабочего аккаунта:
+		Show-Error "ErrorAuthCheck"
+		Clear-ActiveAccountFiles
 	}
 	
-	# Выбор сохраненных аккаунтов при отсутствии файла login в папке .ipatool:
-	if (!(Test-Path -LiteralPath $LoginFilePath) -and @(Get-SavedAppleAccounts).Count -gt 0) {
-		Restore-SavedAppleAccountAtStartup
+	# Выбор сохраненных аккаунтов до успешной авторизации:
+	while (@(Get-SavedAppleAccounts).Count -gt 0) {
+		Select-AppleAccount
+		if ($script:AuthSuccess -and (Test-Path -LiteralPath $LoginFilePath)) { return }
+		
+		Show-Error "ErrorAuthCheck"
+		Clear-ActiveAccountFiles
 	}
 }
 
@@ -4245,7 +4136,7 @@ function Invoke-LoginMenu {
 			# 2. Перейти в режим IPA_Installer (только установка приложений):
 			"2" {
 				$script:WorkMode = "Installer"
-				Set-Setting -Key "Mode" -Value "Installer"
+				Set-Settings -Values @{ Mode = "Installer" }
 				return
 			}
 			
@@ -4275,7 +4166,7 @@ function Invoke-DownloaderMenu {
 		
 		# Вывод меню IPA_Downloader:
 		Separator
-		$MainMenu = Format-MenuText -Title (Get-Lang 'MenuTitle') -Items (1..13 | ForEach-Object { Get-Lang "DownloaderMenu$_" })
+		$MainMenu = Format-MenuText -Title (Get-Lang 'MenuTitle') -Items (1..15 | ForEach-Object { Get-Lang "DownloaderMenu$_" })
 		$SwitchValue = Read-InputLine -Prompt $MainMenu
 		
 		# Завершение работы при закрытом потоке ввода:
@@ -4316,25 +4207,31 @@ function Invoke-DownloaderMenu {
 			# 8. Установка приложений из папки Apps:
 			"8" { Install-Apps }
 			
-			# 9. Операции с аккаунтом Apple (добавление, смена, выход):
-			"9" {
+			# 9. Очистка папки Apps:
+			"9" { Clear-AppsFolder }
+			
+			# 10. Операции с аккаунтом Apple (добавление, смена, выход):
+			"10" {
 				Invoke-AccountMenu
 				
 				# Выход из всех аккаунтов:
 				if ($null -eq $script:WorkMode) { return }
 			}
 			
-			# 10. Включить/отключить режим разработчика:
-			"10" { Switch-DebugMode }
+			# 11. Включить/отключить режим разработчика:
+			"11" { Switch-DebugMode }
 			
-			# 11. Поблагодарить разработчика:
-			"11" { Open-TipJar }
+			# 12. Поблагодарить разработчика:
+			"12" { Open-TipJar }
 			
-			# 12. Сменить язык (Change Language):
-			"12" { Switch-Language }
+			# 13. Тема на 4PDA:
+			"13" { $null = Open-Url "https://4pda.to/forum/index.php?showtopic=1119329" }
 			
-			# 13. Выход из скрипта:
-			"13" { exit }
+			# 14. Сменить язык (Change Language):
+			"14" { Switch-Language }
+			
+			# 15. Выход из скрипта:
+			"15" { exit }
 			
 			# Неверный ввод:
 			default { Show-Error "ErrorInvalidInput" }
@@ -4360,74 +4257,56 @@ function Invoke-DownloaderMode {
 	if ($script:WorkMode -eq "Installer") { return }
 	
 	# Сохранение настроек режима IPA_Downloader после успешной авторизации с аккаунтом Apple:
-	Set-Settings -Values ([ordered]@{
-		"Language" = $script:CurrentLang
-		"Mode" = "Downloader"
-		"KeychainEnabled" = $script:KeychainEnabled
-		"BatchAllAccountsEnabled" = $script:BatchAllAccountsEnabled
-		"UpdateCheckEnabled" = $script:UpdateCheckEnabled
-		"IpatoolMaxParallel" = $script:IpatoolMaxParallel
-		"FinalAppNameID" = $script:FinalAppNameID
-		"FinalAppNameMinIOS" = $script:FinalAppNameMinIOS
-		"FinalAppNameAccount" = $script:FinalAppNameAccount
-	})
+	Save-ScriptSettings
 	
 	# Основной цикл:
 	Invoke-DownloaderMenu
 }
 
-# Главный рабочий цикл:
-$script:UpdateChecked = $false
-$script:RemoteFilesInitialized = $false
-$script:DependenciesChecked = $false
-
 # Определение прокси-сервера:
 $script:SystemProxyUrl = Get-SystemProxyUrl
 
+# Вызов первоначальной настройки при отсутствии сохраненного режима работы:
+if ($null -eq $script:WorkMode) {
+	Invoke-SetupWizard
+}
+
+# Вывод баннера с текущим режимом работы и проверка обновлений:
+Show-ModeBanner
+if ($script:UpdateCheckEnabled) {
+	Check-Update
+}
+
+# Загрузка файлов из репозитория и вывод предупреждения:
+Initialize-RemoteFiles
+
+# Проверка наличия папки с файлами под текущую систему и архитектуру:
+if (-not (Test-Path -LiteralPath $script:BinaryFolderPath)) {
+	$AvailableFolders = @(Get-ChildItem -LiteralPath $MainAppFolderPath -Directory -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name)
+	Separator
+	Write-Host ((Get-Lang "ErrorUnsupportedArch") -f $script:ArchSubFolder, ($AvailableFolders -join ", ")) -ForegroundColor DarkRed
+	Separator
+	exit
+}
+
+# Проверка наличия необходимых файлов под текущую операционную систему и архитектуру:
+Check-RequiredFiles -MissingFiles (Get-MissingBinaryFiles -FolderPath $script:BinaryFolderPath)
+Set-ipatoolBinaryPaths -FolderPath $script:BinaryFolderPath
+
+# Главный рабочий цикл:
 while ($true) {
-	
-	# Вызов первоначальной настройки при отсутствии сохраненного режима работы:
-	if ($null -eq $script:WorkMode) {
-		Invoke-SetupWizard
-	}
-	
-	# Вывод баннера с текущим режимом работы и проверка обновлений:
-	Show-ModeBanner
-	if (-not $script:UpdateChecked) {
-		if ($script:UpdateCheckEnabled) {
-			Check-Update
-		}
-		$script:UpdateChecked = $true
-	}
-	
-	# Загрузка файлов из репозитория и вывод предупреждения:
-	if (-not $script:RemoteFilesInitialized) {
-		Initialize-RemoteFiles
-		Show-WarningMsg
-		$script:RemoteFilesInitialized = $true
-	}
-	
-	# Проверка наличия необходимых файлов под текущую операционную систему и архитектуру:
-	if (-not $script:DependenciesChecked) {
-		# Проверка наличия папки с файлами под текущую систему и архитектуру:
-		if (-not (Test-Path -LiteralPath $script:BinaryFolderPath)) {
-			$AvailableFolders = @(Get-ChildItem -LiteralPath $MainAppFolderPath -Directory -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name)
-			Separator
-			Write-Host ((Get-Lang "ErrorUnsupportedArch") -f $script:ArchSubFolder, ($AvailableFolders -join ", ")) -ForegroundColor DarkRed
-			Separator
-			exit
-		}
-		
-		$MissingFiles = Get-MissingBinaryFiles -FolderPath $script:BinaryFolderPath
-		Check-RequiredFiles -MissingFiles $MissingFiles
-		Set-ipatoolBinaryPaths -FolderPath $script:BinaryFolderPath
-		$script:DependenciesChecked = $true
-	}
-	
 	# Запуск выбранного режима работы:
 	if ($script:WorkMode -eq "Installer") {
 		Invoke-InstallerMode
 	} elseif ($script:WorkMode -eq "Downloader") {
 		Invoke-DownloaderMode
 	}
+	
+	# Вызов первоначальной настройки после выхода из всех аккаунтов:
+	if ($null -eq $script:WorkMode) {
+		Invoke-SetupWizard
+	}
+	
+	# Вывод баннера при смене режима работы:
+	Show-ModeBanner
 }

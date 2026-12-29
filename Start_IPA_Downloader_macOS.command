@@ -1,7 +1,6 @@
 #!/bin/zsh
 cd "$(dirname "$0")" || exit
-SYSTEM_LANG="${LANG:0:2}"
-case "$SYSTEM_LANG" in
+case "${LANG:0:2}" in
 	ru)
 		NO_PWSH_MSG="Ошибка: PowerShell (pwsh) не установлен."
 		PROMPT_MSG="Нажмите любую клавишу для выхода..."
