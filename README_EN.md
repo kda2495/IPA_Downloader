@@ -92,6 +92,10 @@ A script for downloading apps <b><ins>previously purchased in the App Store</b><
 * Run the files: Windows6.1-KB2999226-x64.msu (for Windows 7) or Windows8.1-KB2999226-x64.msu (for Windows 8.1)
 * Install the KB2999226 update following the installation wizard instructions
 #### 5. Restart PC/Notebook
+#### 6. Configure the font and font size in Command Prompt:
+* Right-click the Command Prompt window title bar and select Defaults
+* Go to the Font tab
+* Select font: `Consolas`, size: `16`
 
 ### <ins>How to use (Windows):</ins>
 #### 1. Extract the IPA_Downloader.zip archive using any archiver (for example: [7-Zip](https://www.7-zip.org))
@@ -307,19 +311,23 @@ A script for downloading apps <b><ins>previously purchased in the App Store</b><
 * Enter the index numbers (#) of the apps to install on the devices
 * Press Enter
 * The script will install the selected apps on the devices
-#### 9. Apple account operations (add, switch, sign out):
+#### 9. Clear apps in the Apps folder:
+* The script will clear the Apps folder after confirmation
+#### 10. Apple account operations (add, switch, sign out):
 * Enter the required action:
 1. Add account
 2. Switch account
 3. Sign out of Apple Account
 * Press Enter
-#### 10. Enable/disable developer mode:
+#### 11. Enable/disable developer mode:
 * The script will enable or disable developer mode to collect additional information
-#### 11. Thank the developer:
+#### 12. Thank the developer:
 * The script will navigate to the CloudTips page
-#### 12. Change Language (Сменить язык):
+#### 13. 4PDA topic:
+* The script will navigate to the script’s topic page on the 4PDA forum
+#### 14. Change Language (Сменить язык):
 * The script will change its interface language
-#### 13. Exit the script:
+#### 15. Exit the script:
 * The script will be exited
 
 ### <ins>IPA_Installer (installing apps only):</ins>
@@ -335,15 +343,19 @@ A script for downloading apps <b><ins>previously purchased in the App Store</b><
 * Enter the index numbers (#) of the apps to install on the devices
 * Press Enter
 * The script will install the selected apps on the devices
-#### 3. Enable/disable developer mode:
+#### 3. Clear apps in the Apps folder:
+* The script will clear the Apps folder after confirmation
+#### 4. Enable/disable developer mode:
 * The script will enable or disable developer mode to collect additional information
-#### 4. Thank the developer:
-* The script will navigate to the CloudTips page
 #### 5. Switch to IPA_Downloader (downloading and installing apps):
 * The script will switch the mode to IPA_Downloader
-#### 6. Change Language (Сменить язык):
+#### 6. Thank the developer:
+* The script will navigate to the CloudTips page
+#### 7. 4PDA topic:
+* The script will navigate to the script’s topic page on the 4PDA forum
+#### 8. Change Language (Сменить язык):
 * The script will change its interface language
-#### 7. Exit the script:
+#### 9. Exit the script:
 * The script will be exited
 
 ### <ins>Description of script settings in the Files/Settings.txt file:</ins>

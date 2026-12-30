@@ -312,8 +312,6 @@ $LangStrings = @{
 		"BatchHintVersions" = "Доступна загрузка нескольких версий приложения, например, при вводе: 1 2 и/или 3-5."
 		"CancelStep" = "(0: Возврат в главное меню):"
 		"ConfirmTitle" = "Вы уверены?"
-		"CountApps" = "приложение|приложения|приложений"
-		"CountFiles" = "файл|файла|файлов"
 		"CustomAppsListMenu" = "3. Пользовательский список приложений (Files/AppsListCustom.txt)"
 		"CustomAppsListMenu5" = "5. Пользовательский список приложений (Files/AppsListCustom.txt)"
 		"CustomIOSListMenu" = "6. Список версий приложений для определенной iOS"
@@ -338,8 +336,10 @@ $LangStrings = @{
 		"DownloaderMenu13" = "13. Тема на 4PDA"
 		"DownloaderMenu14" = "14. Сменить язык (Change Language)"
 		"DownloaderMenu15" = "15. Выйти из скрипта"
-		"DownloadFailed" = "Неудачная загрузка: {0}"
-		"DownloadSuccess" = "Успешная загрузка: {0}"
+		"DownloadFailed" = "Неудачная загрузка приложений: {0}"
+		"DownloadSuccess" = "Успешная загрузка приложений: {0}"
+		"DownloadVersionFailed" = "Неудачная загрузка версий: {0}"
+		"DownloadVersionSuccess" = "Успешная загрузка версий: {0}"
 		"ErrorAppsFolderClear" = "Ошибка: Не удалось удалить все файлы из папки Apps."
 		"ErrorAppsListAccountLoad" = "Ошибка: Не удалось получить список приложений из истории покупок аккаунта Apple."
 		"ErrorAppsListAccountUpdate" = "Ошибка: Не удалось обновить список приложений из истории покупок аккаунта Apple.`nПоказан ранее сохраненный список."
@@ -379,14 +379,16 @@ $LangStrings = @{
 		"InstallDevice" = "Устройство:"
 		"InstallerMenu1" = "1. Проверка минимальной версии iOS для приложений в папке Apps"
 		"InstallerMenu2" = "2. Установка приложений из папки Apps"
-		"InstallerMenu3" = "3. Включить/отключить режим разработчика"
-		"InstallerMenu4" = "4. Поблагодарить разработчика"
+		"InstallerMenu3" = "3. Очистка приложений в папке Apps"
+		"InstallerMenu4" = "4. Включить/отключить режим разработчика"
 		"InstallerMenu5" = "5. Перейти в режим IPA_Downloader (загрузка и установка приложений)"
-		"InstallerMenu6" = "6. Сменить язык (Change Language)"
-		"InstallerMenu7" = "7. Выйти из скрипта"
-		"InstallFailed" = "Неудачная установка: {0}"
+		"InstallerMenu6" = "6. Поблагодарить разработчика"
+		"InstallerMenu7" = "7. Тема на 4PDA"
+		"InstallerMenu8" = "8. Сменить язык (Change Language)"
+		"InstallerMenu9" = "9. Выйти из скрипта"
+		"InstallFailed" = "Неудачная установка приложений: {0}"
 		"InstallHint" = "Воспользуйтесь командой 8. Установка приложений из папки Apps для установки приложений"
-		"InstallSuccess" = "Успешная установка: {0}"
+		"InstallSuccess" = "Успешная установка приложений: {0}"
 		"LanguageChanged" = "Язык успешно изменен на русский."
 		"LanguageMenu1" = "1. Русский"
 		"LanguageMenu2" = "2. English"
@@ -399,7 +401,8 @@ $LangStrings = @{
 		"LoginMenu2" = "2. Перейти в режим IPA_Installer (только установка приложений)"
 		"LoginMenu3" = "3. Включить/отключить режим разработчика"
 		"LoginMenu4" = "4. Поблагодарить разработчика"
-		"LoginMenu5" = "5. Сменить язык (Change Language)"
+		"LoginMenu5" = "5. Тема на 4PDA"
+		"LoginMenu6" = "6. Сменить язык (Change Language)"
 		"LogoutAllAccounts" = "Выйти из всех аккаунтов Apple и сбросить настройки скрипта"
 		"Menu1Yes" = "1. Да"
 		"Menu2No" = "2. Нет"
@@ -409,11 +412,12 @@ $LangStrings = @{
 		"PlaceholderAppsListMenu" = "4. Список сгруженных приложений, установленных на устройстве"
 		"PopularAppsListMenu" = "1. Список популярных приложений (Files/AppsList.txt)"
 		"ProxyUsed" = "Используется системный прокси-сервер:"
-		"PurchaseFailed" = "Неудачная покупка: {0}"
-		"PurchaseSuccess" = "Успешная покупка: {0}"
+		"PurchaseFailed" = "Неудачная покупка приложений: {0}"
+		"PurchaseSuccess" = "Успешная покупка приложений: {0}"
 		"SelectedApp" = "Выбрано приложение:"
-		"SelectedCount" = "Выбрано: {0}"
+		"SelectedAppsCount" = "Выбрано приложений: {0}"
 		"SelectedVersion" = "Выбрана версия:"
+		"SelectedVersionsCount" = "Выбрано версий: {0}"
 		"SelectedVersionsList" = "Выбраны следующие версии:"
 		"TipJar" = "Спасибо за поддержку!"
 		"UpdateAvailableTitle" = "Доступно обновление (версия {0}).`nПерейти на страницу репозитория для загрузки обновления?"
@@ -456,8 +460,6 @@ $LangStrings = @{
 		"BatchHintVersions" = "Downloading multiple app versions is available, for example, by entering: 1 2 and/or 3-5."
 		"CancelStep" = "(0: Return to main menu):"
 		"ConfirmTitle" = "Are you sure?"
-		"CountApps" = "app|apps"
-		"CountFiles" = "file|files"
 		"CustomAppsListMenu" = "3. Custom apps list (Files/AppsListCustom.txt)"
 		"CustomAppsListMenu5" = "5. Custom apps list (Files/AppsListCustom.txt)"
 		"CustomIOSListMenu" = "6. List of app versions for a specific iOS"
@@ -482,8 +484,10 @@ $LangStrings = @{
 		"DownloaderMenu13" = "13. 4PDA topic"
 		"DownloaderMenu14" = "14. Change Language (Сменить язык)"
 		"DownloaderMenu15" = "15. Exit the script"
-		"DownloadFailed" = "Failed downloads: {0}"
-		"DownloadSuccess" = "Successful downloads: {0}"
+		"DownloadFailed" = "Failed app downloads: {0}"
+		"DownloadSuccess" = "Successful app downloads: {0}"
+		"DownloadVersionFailed" = "Failed version downloads: {0}"
+		"DownloadVersionSuccess" = "Successful version downloads: {0}"
 		"ErrorAppsFolderClear" = "Error: Failed to delete all files from the Apps folder."
 		"ErrorAppsListAccountLoad" = "Error: Failed to retrieve list of apps from the Apple account purchase history."
 		"ErrorAppsListAccountUpdate" = "Error: Failed to update the list of apps from the Apple account purchase history.`nShowing the previously saved list."
@@ -523,14 +527,16 @@ $LangStrings = @{
 		"InstallDevice" = "Device:"
 		"InstallerMenu1" = "1. Check the minimum iOS version for apps in the Apps folder"
 		"InstallerMenu2" = "2. Install apps from the Apps folder"
-		"InstallerMenu3" = "3. Enable/disable developer mode"
-		"InstallerMenu4" = "4. Thank the developer"
-		"InstallerMenu5" = "5. Switch to IPA_Downloader mode (download and install apps)"
-		"InstallerMenu6" = "6. Change Language (Сменить язык)"
-		"InstallerMenu7" = "7. Exit the script"
-		"InstallFailed" = "Failed installations: {0}"
+		"InstallerMenu3" = "3. Clear apps in the Apps folder"
+		"InstallerMenu4" = "4. Enable/disable developer mode"
+		"InstallerMenu5" = "5. Switch to IPA_Downloader mode (downloading and installing apps)"
+		"InstallerMenu6" = "6. Thank the developer"
+		"InstallerMenu7" = "7. 4PDA topic"
+		"InstallerMenu8" = "8. Change Language (Сменить язык)"
+		"InstallerMenu9" = "9. Exit the script"
+		"InstallFailed" = "Failed app installations: {0}"
 		"InstallHint" = "Use command 8. Install apps from the Apps folder to install the apps"
-		"InstallSuccess" = "Successful installations: {0}"
+		"InstallSuccess" = "Successful app installations: {0}"
 		"LanguageChanged" = "Language successfully changed to English."
 		"LanguageMenu1" = "1. Русский"
 		"LanguageMenu2" = "2. English"
@@ -540,10 +546,11 @@ $LangStrings = @{
 		"LoadingVersionsIDList" = "Loading list of app version IDs.`nThis may take some time..."
 		"LoggedOut" = "Successfully logged out of Apple account."
 		"LoginMenu1" = "1. Sign in to Apple account"
-		"LoginMenu2" = "2. Switch to IPA_Installer mode (install apps only)"
+		"LoginMenu2" = "2. Switch to IPA_Installer mode (installing apps only)"
 		"LoginMenu3" = "3. Enable/disable developer mode"
 		"LoginMenu4" = "4. Thank the developer"
-		"LoginMenu5" = "5. Change Language (Сменить язык)"
+		"LoginMenu5" = "5. 4PDA topic"
+		"LoginMenu6" = "6. Change Language (Сменить язык)"
 		"LogoutAllAccounts" = "Sign out of all Apple accounts and reset script settings"
 		"Menu1Yes" = "1. Yes"
 		"Menu2No" = "2. No"
@@ -553,11 +560,12 @@ $LangStrings = @{
 		"PlaceholderAppsListMenu" = "4. List of offloaded apps installed on the device"
 		"PopularAppsListMenu" = "1. Popular apps list (Files/AppsList.txt)"
 		"ProxyUsed" = "Using the system proxy server:"
-		"PurchaseFailed" = "Failed purchases: {0}"
-		"PurchaseSuccess" = "Successful purchases: {0}"
+		"PurchaseFailed" = "Failed app purchases: {0}"
+		"PurchaseSuccess" = "Successful app purchases: {0}"
 		"SelectedApp" = "Selected app:"
-		"SelectedCount" = "Selected: {0}"
+		"SelectedAppsCount" = "Selected apps: {0}"
 		"SelectedVersion" = "Selected version:"
+		"SelectedVersionsCount" = "Selected versions: {0}"
 		"SelectedVersionsList" = "Selected versions:"
 		"TipJar" = "Thanks for your support!"
 		"UpdateAvailableTitle" = "Update available (version {0}).`nOpen the repository page to download the update?"
@@ -682,30 +690,6 @@ function Show-Error {
 	Write-Host (Get-Lang $Key) -ForegroundColor DarkRed
 }
 
-# Функция формирования количества приложений или файлов с нужной формой слова:
-function Get-CountText {
-	param (
-		[int]$Count,
-		[string]$Operation
-	)
-	
-	$CountKey = if ($Operation -eq "Download") { "CountFiles" } else { "CountApps" }
-	$Forms = (Get-Lang $CountKey).Split('|')
-	
-	# Выбор формы слова по правилам языка:
-	$Index = if ($script:CurrentLang -eq "EN") {
-		[int]($Count -ne 1)
-	} elseif ($Count % 10 -eq 1 -and $Count % 100 -ne 11) {
-		0
-	} elseif ($Count % 10 -ge 2 -and $Count % 10 -le 4 -and ($Count % 100 -lt 12 -or $Count % 100 -gt 14)) {
-		1
-	} else {
-		2
-	}
-	
-	return "$Count $($Forms[$Index])"
-}
-
 # Функция вывода итогов покупки, загрузки или установки:
 function Show-OperationResult {
 	param (
@@ -714,14 +698,13 @@ function Show-OperationResult {
 		[int]$Total
 	)
 	
-	$Failed = $Total - $Success
 	Write-Separator
 	
 	if ($Success -gt 0) {
-		Write-Host ((Get-Lang "${Operation}Success") -f (Get-CountText -Count $Success -Operation $Operation)) -ForegroundColor Green
+		Write-Host ((Get-Lang "${Operation}Success") -f $Success) -ForegroundColor Green
 	}
-	if ($Failed -gt 0) {
-		Write-Host ((Get-Lang "${Operation}Failed") -f (Get-CountText -Count $Failed -Operation $Operation)) -ForegroundColor DarkRed
+	if ($Success -lt $Total) {
+		Write-Host ((Get-Lang "${Operation}Failed") -f ($Total - $Success)) -ForegroundColor DarkRed
 	}
 }
 
@@ -2338,8 +2321,7 @@ function Invoke-AppAction {
 	Write-Host "$Current/$Total $(Get-Lang 'SelectedApp') $DisplayName ($AppIdentifier)"
 	switch ($Action) {
 		"Purchase" {
-			Invoke-ipatool purchase -i $AppID
-			if ($LASTEXITCODE -eq 0) { $script:SuccessCount++ }
+			if (Invoke-ipatoolPurchase -AppID $AppID) { $script:SuccessCount++ }
 			Save-Purchased-App -AppID $AppID -AppNameOnly $AppName
 		}
 		"Download" {
@@ -2434,15 +2416,16 @@ function Invoke-AccountsBatch {
 		}
 	}
 	
-	# Вывод количества выбранных приложений или файлов:
-	$Operation = if ($Action -eq "Purchase") { "Purchase" } else { "Download" }
-	$SelectedCount = if ($Action -eq "DownloadVersion") {
-		@($Apps | ForEach-Object { $script:VersionSelections["$($_.ID)|$($_.BundleID)"].Versions } | Where-Object { $_ }).Count
+	# Вывод количества выбранных приложений или версий:
+	if ($Action -eq "DownloadVersion") {
+		$SelectedKey = "SelectedVersionsCount"
+		$SelectedCount = @($Apps | ForEach-Object { $script:VersionSelections["$($_.ID)|$($_.BundleID)"].Versions } | Where-Object { $_ }).Count
 	} else {
-		@($Apps).Count
+		$SelectedKey = "SelectedAppsCount"
+		$SelectedCount = @($Apps).Count
 	}
 	Write-Separator
-	Write-Host ((Get-Lang "SelectedCount") -f (Get-CountText -Count $SelectedCount -Operation $Operation))
+	Write-Host ((Get-Lang $SelectedKey) -f $SelectedCount)
 	
 	$SuccessTotal = 0
 	
@@ -2466,7 +2449,7 @@ function Invoke-AccountsBatch {
 			}
 			
 			# Вывод итогов операций аккаунта:
-			Show-OperationResult -Operation $Operation -Success $script:SuccessCount -Total $SelectedCount
+			Show-OperationResult -Operation $Action -Success $script:SuccessCount -Total $SelectedCount
 			$SuccessTotal += $script:SuccessCount
 		}
 	}
@@ -2478,7 +2461,7 @@ function Invoke-AccountsBatch {
 	}
 	
 	# Вывод подсказки об установке после успешной загрузки:
-	if ($Operation -eq "Download" -and $SuccessTotal -gt 0) {
+	if ($Action -ne "Purchase" -and $SuccessTotal -gt 0) {
 		if ($AccountsToProcess.Count -gt 1) { Write-Separator }
 		Write-Host (Get-Lang "InstallHint")
 	}
@@ -3478,7 +3461,7 @@ function Install-Apps {
 		# Вывод количества выбранных приложений:
 		$SelectedCount = @($SelectedIndices).Count
 		Write-Separator
-		Write-Host ((Get-Lang "SelectedCount") -f (Get-CountText -Count $SelectedCount -Operation "Install"))
+		Write-Host ((Get-Lang "SelectedAppsCount") -f $SelectedCount)
 		
 		$InstallFailed = $false
 		
@@ -3552,6 +3535,12 @@ function Install-Apps {
 
 # Функция очистки папки Apps с подтверждением:
 function Clear-AppsFolder {
+	# Проверка наличия приложений в папке Apps:
+	if (-not (Get-ChildItem -LiteralPath $AppsFolderPath -Filter "*.ipa" -File -ErrorAction SilentlyContinue)) {
+		Show-Error "ErrorNoApps"
+		return
+	}
+	
 	Write-Separator
 	$ConfirmMenu = Format-MenuText -Title (Get-Lang 'ConfirmTitle') -Items @((Get-Lang 'Menu1Yes'), (Get-Lang 'Menu2No'))
 	if ((Read-MenuChoice -MenuText $ConfirmMenu -OptionsCount 2) -ne '1') { return }
@@ -3679,6 +3668,11 @@ function Open-TipJar {
 	Write-Host (Get-Lang "TipJar")
 }
 
+# Функция открытия темы на 4PDA:
+function Open-ForumTopic {
+	$null = Open-Url "https://4pda.to/forum/index.php?showtopic=1119329"
+}
+
 # Функция смены языка:
 function Switch-Language {
 	$script:CurrentLang = if ($script:CurrentLang -eq "RU") { "EN" } else { "RU" }
@@ -3753,7 +3747,7 @@ function Invoke-InstallerMode {
 	while ($true) {
 		# Вывод меню IPA_Installer:
 		Write-Separator
-		$InstallerMenu = Format-MenuText -Title (Get-Lang 'MenuTitle') -Items (1..7 | ForEach-Object { Get-Lang "InstallerMenu$_" })
+		$InstallerMenu = Format-MenuText -Title (Get-Lang 'MenuTitle') -Items (1..9 | ForEach-Object { Get-Lang "InstallerMenu$_" })
 		$SwitchValue = Read-InputLine -Prompt $InstallerMenu
 		
 		# Завершение работы при закрытом потоке ввода:
@@ -3767,11 +3761,11 @@ function Invoke-InstallerMode {
 			# 2. Установка приложений из папки Apps:
 			"2" { Install-Apps }
 			
-			# 3. Включить/отключить режим разработчика:
-			"3" { Switch-DebugMode }
+			# 3. Очистка приложений в папке Apps:
+			"3" { Clear-AppsFolder }
 			
-			# 4. Поблагодарить разработчика:
-			"4" { Open-TipJar }
+			# 4. Включить/отключить режим разработчика:
+			"4" { Switch-DebugMode }
 			
 			# 5. Перейти в режим IPA_Downloader (загрузка и установка приложений):
 			"5" {
@@ -3779,11 +3773,17 @@ function Invoke-InstallerMode {
 				return
 			}
 			
-			# 6. Сменить язык (Change Language):
-			"6" { Switch-Language }
+			# 6. Поблагодарить разработчика:
+			"6" { Open-TipJar }
 			
-			# 7. Выход из скрипта:
-			"7" { exit }
+			# 7. Тема на 4PDA:
+			"7" { Open-ForumTopic }
+			
+			# 8. Сменить язык (Change Language):
+			"8" { Switch-Language }
+			
+			# 9. Выход из скрипта:
+			"9" { exit }
 			
 			# Неверный ввод:
 			default { Show-Error "ErrorInvalidInput" }
@@ -3936,6 +3936,61 @@ function ConvertTo-ProcessArgument {
 	return '"' + ($Value -replace '"', '\"') + '"'
 }
 
+# Функция формирования параметров процесса ipatool с перехватом вывода ошибок:
+function New-ipatoolStartInfo {
+	param ([object[]]$Arguments)
+	
+	$StartInfo = New-Object System.Diagnostics.ProcessStartInfo
+	$StartInfo.FileName = $script:ipatoolFilePath
+	$StartInfo.Arguments = (@(Get-ipatoolArguments -Arguments $Arguments) | ForEach-Object { ConvertTo-ProcessArgument -Value ([string]$_) }) -join " "
+	$StartInfo.WorkingDirectory = (Get-Location -PSProvider FileSystem).ProviderPath
+	$StartInfo.UseShellExecute = $false
+	$StartInfo.RedirectStandardError = $true
+	$StartInfo.StandardErrorEncoding = [System.Text.Encoding]::UTF8
+	
+	# Передача прокси-сервера в окружение процесса:
+	if ($script:SystemProxyUrl) {
+		$ProxyVars = if ($IsWin) { @("HTTPS_PROXY", "HTTP_PROXY") } else { @("https_proxy", "http_proxy") }
+		foreach ($Name in $ProxyVars) { $StartInfo.EnvironmentVariables[$Name] = $script:SystemProxyUrl }
+	}
+	
+	return $StartInfo
+}
+
+# Функция покупки приложения с учетом ранее приобретенной лицензии:
+function Invoke-ipatoolPurchase {
+	param ([string]$AppID)
+	
+	Show-ProxyInfo -ProxyUrl $script:SystemProxyUrl
+	
+	$StartInfo = New-ipatoolStartInfo -Arguments @("purchase", "-i", $AppID)
+	$ErrorText = New-Object System.Text.StringBuilder
+	$Process = $null
+	
+	# Цвет текста ошибок вне режима разработчика:
+	$ColorParams = if ($script:IsDebugEnabled) { @{} } else { @{ ForegroundColor = "Red" } }
+	
+	try {
+		$Process = [System.Diagnostics.Process]::Start($StartInfo)
+		
+		# Вывод ошибок и запроса кода 2FA по мере поступления:
+		$Buffer = New-Object 'char[]' 1024
+		while (($Length = $Process.StandardError.Read($Buffer, 0, $Buffer.Length)) -gt 0) {
+			$Text = $script:reANSI.Replace([string]::new($Buffer, 0, $Length), '')
+			$null = $ErrorText.Append($Text)
+			Write-Host $Text -NoNewline @ColorParams
+		}
+		
+		$Process.WaitForExit()
+		return ($Process.ExitCode -eq 0 -or "$ErrorText" -match 'license already exists')
+	} catch {
+		Write-Host $_.Exception.Message -ForegroundColor DarkRed
+		return $false
+	} finally {
+		if ($Process) { $Process.Dispose() }
+	}
+}
+
 # Функция параллельного запуска ipatool с несколькими наборами аргументов:
 function Invoke-ipatoolParallel {
 	param ([object[]]$ArgumentSets)
@@ -3949,12 +4004,8 @@ function Invoke-ipatoolParallel {
 	}
 	if ($Total -eq 0) { return $Results }
 	
-	# Прокси-сервер для передачи в окружение процессов:
-	$ProxyUrl = $script:SystemProxyUrl
-	$ProxyVars = if ($IsWin) { @("HTTPS_PROXY", "HTTP_PROXY") } else { @("https_proxy", "http_proxy") }
-	Show-ProxyInfo -ProxyUrl $ProxyUrl
+	Show-ProxyInfo -ProxyUrl $script:SystemProxyUrl
 	
-	$WorkingDirectory = (Get-Location -PSProvider FileSystem).ProviderPath
 	$Running = @{}
 	$NextIndex = 0
 	
@@ -3962,21 +4013,10 @@ function Invoke-ipatoolParallel {
 		while ($NextIndex -lt $Total -or $Running.Count -gt 0) {
 			# Запуск процессов до достижения лимита одновременных процессов:
 			while ($NextIndex -lt $Total -and $Running.Count -lt $script:IpatoolMaxParallel) {
-				$StartInfo = New-Object System.Diagnostics.ProcessStartInfo
-				$StartInfo.FileName = $script:ipatoolFilePath
-				$StartInfo.Arguments = (@(Get-ipatoolArguments -Arguments @($ArgumentSets[$NextIndex])) | ForEach-Object { ConvertTo-ProcessArgument -Value ([string]$_) }) -join " "
-				$StartInfo.WorkingDirectory = $WorkingDirectory
-				$StartInfo.UseShellExecute = $false
+				$StartInfo = New-ipatoolStartInfo -Arguments @($ArgumentSets[$NextIndex])
 				$StartInfo.CreateNoWindow = $true
 				$StartInfo.RedirectStandardOutput = $true
-				$StartInfo.RedirectStandardError = $true
 				$StartInfo.StandardOutputEncoding = [System.Text.Encoding]::UTF8
-				$StartInfo.StandardErrorEncoding = [System.Text.Encoding]::UTF8
-				
-				# Передача прокси-сервера в окружение процесса:
-				if ($ProxyUrl) {
-					foreach ($Name in $ProxyVars) { $StartInfo.EnvironmentVariables[$Name] = $ProxyUrl }
-				}
 				
 				try {
 					$Process = [System.Diagnostics.Process]::Start($StartInfo)
@@ -4080,7 +4120,7 @@ function Invoke-LoginMenu {
 		
 		# Вывод меню:
 		Write-Separator
-		$LoginMenu = Format-MenuText -Title (Get-Lang 'MenuTitle') -Items (1..5 | ForEach-Object { Get-Lang "LoginMenu$_" })
+		$LoginMenu = Format-MenuText -Title (Get-Lang 'MenuTitle') -Items (1..6 | ForEach-Object { Get-Lang "LoginMenu$_" })
 		$LoginChoice = Read-InputLine -Prompt $LoginMenu
 		
 		# Завершение работы при закрытом потоке ввода:
@@ -4103,8 +4143,11 @@ function Invoke-LoginMenu {
 			# 4. Поблагодарить разработчика:
 			"4" { Open-TipJar }
 			
-			# 5. Сменить язык (Change Language):
-			"5" { Switch-Language }
+			# 5. Тема на 4PDA:
+			"5" { Open-ForumTopic }
+			
+			# 6. Сменить язык (Change Language):
+			"6" { Switch-Language }
 			
 			# Неверный ввод:
 			default { Show-Error "ErrorInvalidInput" }
@@ -4182,7 +4225,7 @@ function Invoke-DownloaderMenu {
 			"12" { Open-TipJar }
 			
 			# 13. Тема на 4PDA:
-			"13" { $null = Open-Url "https://4pda.to/forum/index.php?showtopic=1119329" }
+			"13" { Open-ForumTopic }
 			
 			# 14. Сменить язык (Change Language):
 			"14" { Switch-Language }
