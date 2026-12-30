@@ -333,7 +333,7 @@ $LangStrings = @{
 		"DownloaderMenu10" = "10. Операции с аккаунтом Apple (добавление, смена, выход)"
 		"DownloaderMenu11" = "11. Включить/отключить режим разработчика"
 		"DownloaderMenu12" = "12. Поблагодарить разработчика"
-		"DownloaderMenu13" = "13. Тема на 4PDA"
+		"DownloaderMenu13" = "13. Тема скрипта на форуме 4PDA"
 		"DownloaderMenu14" = "14. Сменить язык (Change Language)"
 		"DownloaderMenu15" = "15. Выйти из скрипта"
 		"DownloadFailed" = "Неудачная загрузка приложений: {0}"
@@ -381,9 +381,9 @@ $LangStrings = @{
 		"InstallerMenu2" = "2. Установка приложений из папки Apps"
 		"InstallerMenu3" = "3. Очистка приложений в папке Apps"
 		"InstallerMenu4" = "4. Включить/отключить режим разработчика"
-		"InstallerMenu5" = "5. Перейти в режим IPA_Downloader (загрузка и установка приложений)"
+		"InstallerMenu5" = "5. Перейти в режим IPA_Downloader (загрузка и установка приложений, требуется вход в аккаунт Apple)"
 		"InstallerMenu6" = "6. Поблагодарить разработчика"
-		"InstallerMenu7" = "7. Тема на 4PDA"
+		"InstallerMenu7" = "7. Тема скрипта на форуме 4PDA"
 		"InstallerMenu8" = "8. Сменить язык (Change Language)"
 		"InstallerMenu9" = "9. Выйти из скрипта"
 		"InstallFailed" = "Неудачная установка приложений: {0}"
@@ -397,11 +397,11 @@ $LangStrings = @{
 		"ListMenuTitle" = "Выберите список для отображения"
 		"LoadingVersionsIDList" = "Загрузка списка ID версий приложения.`nЭто может занять некоторое время..."
 		"LoggedOut" = "Выполнен выход из аккаунта Apple."
-		"LoginMenu1" = "1. Войти в аккаунт Apple"
+		"LoginMenu1" = "1. Перейти в режим IPA_Downloader (загрузка и установка приложений, требуется вход в аккаунт Apple)"
 		"LoginMenu2" = "2. Перейти в режим IPA_Installer (только установка приложений)"
 		"LoginMenu3" = "3. Включить/отключить режим разработчика"
 		"LoginMenu4" = "4. Поблагодарить разработчика"
-		"LoginMenu5" = "5. Тема на 4PDA"
+		"LoginMenu5" = "5. Тема скрипта на форуме 4PDA"
 		"LoginMenu6" = "6. Сменить язык (Change Language)"
 		"LogoutAllAccounts" = "Выйти из всех аккаунтов Apple и сбросить настройки скрипта"
 		"Menu1Yes" = "1. Да"
@@ -481,7 +481,7 @@ $LangStrings = @{
 		"DownloaderMenu10" = "10. Apple account operations (add, switch, sign out)"
 		"DownloaderMenu11" = "11. Enable/disable developer mode"
 		"DownloaderMenu12" = "12. Thank the developer"
-		"DownloaderMenu13" = "13. 4PDA topic"
+		"DownloaderMenu13" = "13. Discussion of the script at the 4PDA forum"
 		"DownloaderMenu14" = "14. Change Language (Сменить язык)"
 		"DownloaderMenu15" = "15. Exit the script"
 		"DownloadFailed" = "Failed app downloads: {0}"
@@ -529,9 +529,9 @@ $LangStrings = @{
 		"InstallerMenu2" = "2. Install apps from the Apps folder"
 		"InstallerMenu3" = "3. Clear apps in the Apps folder"
 		"InstallerMenu4" = "4. Enable/disable developer mode"
-		"InstallerMenu5" = "5. Switch to IPA_Downloader mode (downloading and installing apps)"
+		"InstallerMenu5" = "5. Switch to IPA_Downloader mode (downloading and installing apps, sign in to Apple account required)"
 		"InstallerMenu6" = "6. Thank the developer"
-		"InstallerMenu7" = "7. 4PDA topic"
+		"InstallerMenu7" = "7. Discussion of the script at the 4PDA forum"
 		"InstallerMenu8" = "8. Change Language (Сменить язык)"
 		"InstallerMenu9" = "9. Exit the script"
 		"InstallFailed" = "Failed app installations: {0}"
@@ -545,11 +545,11 @@ $LangStrings = @{
 		"ListMenuTitle" = "Select list to display"
 		"LoadingVersionsIDList" = "Loading list of app version IDs.`nThis may take some time..."
 		"LoggedOut" = "Successfully logged out of Apple account."
-		"LoginMenu1" = "1. Sign in to Apple account"
+		"LoginMenu1" = "1. Switch to IPA_Downloader mode (downloading and installing apps, sign in to Apple account required)"
 		"LoginMenu2" = "2. Switch to IPA_Installer mode (installing apps only)"
 		"LoginMenu3" = "3. Enable/disable developer mode"
 		"LoginMenu4" = "4. Thank the developer"
-		"LoginMenu5" = "5. 4PDA topic"
+		"LoginMenu5" = "5. Discussion of the script at the 4PDA forum"
 		"LoginMenu6" = "6. Change Language (Сменить язык)"
 		"LogoutAllAccounts" = "Sign out of all Apple accounts and reset script settings"
 		"Menu1Yes" = "1. Yes"
@@ -3767,7 +3767,7 @@ function Invoke-InstallerMode {
 			# 4. Включить/отключить режим разработчика:
 			"4" { Switch-DebugMode }
 			
-			# 5. Перейти в режим IPA_Downloader (загрузка и установка приложений):
+			# 5. Перейти в режим IPA_Downloader (загрузка и установка приложений, требуется вход в аккаунт Apple):
 			"5" {
 				$script:WorkMode = "Downloader"
 				return
@@ -3776,7 +3776,7 @@ function Invoke-InstallerMode {
 			# 6. Поблагодарить разработчика:
 			"6" { Open-TipJar }
 			
-			# 7. Тема на 4PDA:
+			# 7. Тема скрипта на форуме 4PDA:
 			"7" { Open-ForumTopic }
 			
 			# 8. Сменить язык (Change Language):
@@ -4127,7 +4127,7 @@ function Invoke-LoginMenu {
 		if ($null -eq $LoginChoice) { exit }
 		
 		switch ($LoginChoice) {
-			# 1. Войти в аккаунт Apple:
+			# 1. Перейти в режим IPA_Downloader (загрузка и установка приложений, требуется вход в аккаунт Apple):
 			"1" { Connect-AppleAccount }
 			
 			# 2. Перейти в режим IPA_Installer (только установка приложений):
@@ -4143,7 +4143,7 @@ function Invoke-LoginMenu {
 			# 4. Поблагодарить разработчика:
 			"4" { Open-TipJar }
 			
-			# 5. Тема на 4PDA:
+			# 5. Тема скрипта на форуме 4PDA:
 			"5" { Open-ForumTopic }
 			
 			# 6. Сменить язык (Change Language):
@@ -4224,7 +4224,7 @@ function Invoke-DownloaderMenu {
 			# 12. Поблагодарить разработчика:
 			"12" { Open-TipJar }
 			
-			# 13. Тема на 4PDA:
+			# 13. Тема скрипта на форуме 4PDA:
 			"13" { Open-ForumTopic }
 			
 			# 14. Сменить язык (Change Language):

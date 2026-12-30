@@ -105,8 +105,7 @@ A script for downloading apps <b><ins>previously purchased in the App Store</b><
 * Press Enter
 * When an update is available, choose to either visit the repository to download new script version or continue with current version
 * Press Enter
-#### 4. By default, the script starts in IPA_Downloader mode (downloading and installing apps):
-* To sign in, enter the command: 1. Sign in to Apple account
+* Enter the command: 1. Switch to IPA_Downloader mode (downloading and installing apps, sign in to Apple account required)
 * Press Enter
 * Enter email: enter Apple account
 * Press Enter
@@ -144,8 +143,7 @@ A script for downloading apps <b><ins>previously purchased in the App Store</b><
 * Press Enter
 * When an update is available, choose to either visit the repository to download new script version or continue with current version
 * Press Enter
-#### 4. By default, the script starts in IPA_Downloader mode (downloading and installing apps):
-* To sign in, enter the command: 1. Sign in to Apple account
+* Enter the command: 1. Switch to IPA_Downloader mode (downloading and installing apps, sign in to Apple account required)
 * Press Enter
 * Enter email: enter Apple account
 * Press Enter
@@ -195,8 +193,7 @@ A script for downloading apps <b><ins>previously purchased in the App Store</b><
 * Press Enter
 * When an update is available, choose to either visit the repository to download new script version or continue with current version
 * Press Enter
-#### 5. By default, the script starts in IPA_Downloader mode (downloading and installing apps):
-* To sign in, enter the command: 1. Sign in to Apple account
+* Enter the command: 1. Switch to IPA_Downloader mode (downloading and installing apps, sign in to Apple account required)
 * Press Enter
 * Enter email: enter Apple account
 * Press Enter
@@ -323,8 +320,8 @@ A script for downloading apps <b><ins>previously purchased in the App Store</b><
 * The script will enable or disable developer mode to collect additional information
 #### 12. Thank the developer:
 * The script will navigate to the CloudTips page
-#### 13. 4PDA topic:
-* The script will navigate to the script’s topic page on the 4PDA forum
+#### 13. Discussion of the script at the 4PDA forum:
+* The script will navigate to the script’s discussion page on the 4PDA forum
 #### 14. Change Language (Сменить язык):
 * The script will change its interface language
 #### 15. Exit the script:
@@ -347,12 +344,12 @@ A script for downloading apps <b><ins>previously purchased in the App Store</b><
 * The script will clear the Apps folder after confirmation
 #### 4. Enable/disable developer mode:
 * The script will enable or disable developer mode to collect additional information
-#### 5. Switch to IPA_Downloader (downloading and installing apps):
+#### 5. Switch to IPA_Downloader mode (downloading and installing apps, sign in to Apple account required):
 * The script will switch the mode to IPA_Downloader
 #### 6. Thank the developer:
 * The script will navigate to the CloudTips page
-#### 7. 4PDA topic:
-* The script will navigate to the script’s topic page on the 4PDA forum
+#### 7. Discussion of the script at the 4PDA forum:
+* The script will navigate to the script’s discussion page on the 4PDA forum
 #### 8. Change Language (Сменить язык):
 * The script will change its interface language
 #### 9. Exit the script:
@@ -434,7 +431,7 @@ A script for downloading apps <b><ins>previously purchased in the App Store</b><
 * On the app page, select the Select App option with the App Store icon and copy the value at the end of the URL
 
 ### <ins>5. Where can I track new app releases?</ins>
-- [The 4PDA thread](https://4pda.to/forum/index.php?showtopic=1046078)
+- [Discussion of the script at the 4PDA forum:](https://4pda.to/forum/index.php?showtopic=1046078)
 - [AppBank Website](https://pwa.appbank.pw)
 
 ### <ins>6. I have an issue, what should I do?</ins>
