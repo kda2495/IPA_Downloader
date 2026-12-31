@@ -10,6 +10,9 @@ $script:KeychainEnabled = $false
 # Переменная состояния запроса покупки или загрузки на всех аккаунтах:
 $script:BatchAllAccountsEnabled = $true
 
+# Признак прямого перехода из IPA_Installer с обязательным новым входом в Apple Account:
+$script:DirectAppleLogin = $false
+
 # Переменная состояния проверки обновлений при запуске:
 $script:UpdateCheckEnabled = $true
 
@@ -3773,6 +3776,7 @@ function Invoke-InstallerMode {
 			
 			# 5. Перейти в режим IPA_Downloader (загрузка и установка приложений, требуется вход в аккаунт Apple):
 			"5" {
+				$script:DirectAppleLogin = $true
 				$script:WorkMode = "Downloader"
 				return
 			}
@@ -4251,11 +4255,14 @@ function Invoke-DownloaderMode {
 	# Удаление файла adi-state из папок сохраненных аккаунтов:
 	Remove-SavedAccountsAdiState
 	
-	# Проверка авторизации:
-	Confirm-AppleAuthAtStartup
-	
-	# Вход в аккаунт Apple:
-	Invoke-LoginMenu
+	# Проверка авторизации и вход в аккаунт Apple:
+	if ($script:DirectAppleLogin) {
+		$script:DirectAppleLogin = $false
+		Connect-AppleAccount
+	} else {
+		Confirm-AppleAuthAtStartup
+		Invoke-LoginMenu
+	}
 	
 	# Выход из режима IPA_Downloader при переходе в режим IPA_Installer:
 	if ($script:WorkMode -eq "Installer") { return }
