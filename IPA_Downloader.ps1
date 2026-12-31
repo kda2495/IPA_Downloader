@@ -2,7 +2,7 @@
 Set-Location -LiteralPath $PSScriptRoot
 
 # Версия скрипта:
-$ScriptVersion = "4.7.0b"
+$ScriptVersion = "4.7.0"
 
 # Переменная состояния keychain-passphrase:
 $script:KeychainEnabled = $false
