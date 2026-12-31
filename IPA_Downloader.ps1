@@ -239,7 +239,11 @@ function Initialize-Console {
 }
 
 # Настройка консоли на Windows:
-if ($IsWin) { Initialize-Console }
+if ($IsWin) {
+	Initialize-Console
+	[Console]::InputEncoding = [System.Text.Encoding]::UTF8
+	[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+}
 
 # Подключение системных сборок для работы с zip-архивами:
 Add-Type -AssemblyName System.IO.Compression.FileSystem
